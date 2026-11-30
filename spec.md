@@ -40,6 +40,10 @@ only english- no other langauages
 speaker identification- who is saying something
 text to speech, no reading
 A general-purpose speech-to-text app beyond this project's core audio/video transcription workflow.
+Cloud accounts, cloud synchronization, and multi-user collaboration.
+Native mobile applications or other platform-specific versions.
+Training or fine-tuning custom transcription models.
+Integrations with external storage, meeting, or productivity services.
 
 
 ## Users
