@@ -27,12 +27,13 @@ Location for past transcriptions and summaries to be displayed.
 Web-and-spider visual during recording: the spider web oscillates with the user's voice while spiders appear and collect it.
 
 ## Initial page design
-- Use initial_page_design.png in 05_assets as a reference. The page should support viewing past projects and recording voice.
+- Use [initial_page_designscheme.png](./05_assets/initial_page_designscheme.png) as a low-fidelity layout wireframe. Recreate its layout in the webpage rather than using the photographed sketch as a background.
+- Keep past transcriptions and summaries in a panel on the left, recording near the center, file upload directly below recording, and theme selection in the upper-right.
+- Place the spider-web visual behind the central actions without obscuring controls or text, and adapt the layout to the available viewport.
 - When recording begins, show that the user's voice is being captured.
 - During recording, the spider web oscillates as the person talks, and spiders appear to collect the voice.
 
-![Initial page design](https://www.figma.com/file/0g1k5Z2J3Q9z5X8Y8Y8Y8Y/Transcription-App?node-id=0%3A1)
-![Initial page design](./05_assets/initial_page_design.png)
+![Initial page design wireframe](./05_assets/initial_page_designscheme.png)
 
 ## Error handling
 - If microphone permission is denied, explain how to enable microphone access and provide the option to upload an audio or video file instead.

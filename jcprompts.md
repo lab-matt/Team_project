@@ -11,3 +11,4 @@
 | 7 | Jackson Cook | Pull the latest GitHub changes and summarize teammate changes since my last session. | Pulled the latest changes and summarized Matthew McCombie's standalone app specification update and Benjamin Parker's text-file output requirement. | Yes |
 | 8 | Jackson Cook | Commit these changes and push them to GitHub. | Pulled the latest changes, preserved and committed the pending Users and Screens specification updates, and recorded this request. | Yes |
 | 9 | Jackson Cook | Commit these changes and push them to GitHub. | Added the two new design mockups to the commit and recorded this request. | Yes |
+| 10 | Jackson Cook | Can you use this picture when you design the webpage layout? Do I need to add any clarifications to `spec.md` so that this picture can be used correctly? | Corrected the spec to reference the layout sketch and clarified its intended layout and use as a wireframe. | Yes |
