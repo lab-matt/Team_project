@@ -2,6 +2,7 @@
 
 ## Purpose
 Provide a simple standalone app for a user to record or upload an audio or video file, which will be transcribed and summarized.
+-can identify different speakers
 
 ## Inputs
 - Audio or video file or live recording
@@ -42,7 +43,6 @@ Web-and-spider visual during recording: the spider web oscillates with the user'
 
 ## Out of scope
 English only—no other languages.
-Speaker identification—identifying who is speaking.
 Text-to-speech; the app will not read text aloud.
 A general-purpose speech-to-text app beyond this project's core audio/video transcription workflow.
 Cloud accounts, cloud synchronization, and multi-user collaboration.
