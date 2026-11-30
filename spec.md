@@ -25,33 +25,36 @@ Location for past transcriptions and summaries to be displayed.
 Web-and-spider visual during recording: the spider web oscillates with the user's voice while spiders appear and collect it.
 
 ## Initial page design
-- look at initial_page_design.png in 05_assests and have the page have similar characteristics of viewing past projects, and a option to record voice.
--When the voice records have it show the voice is being recorded by doing the following:
-- lets make a spider web that as a person talks the spiderweb oscilates and spiders come onto the web and collect the voice.
+- Use initial_page_design.png in 05_assets as a reference. The page should support viewing past projects and recording voice.
+- When recording begins, show that the user's voice is being captured.
+- During recording, the spider web oscillates as the person talks, and spiders appear to collect the voice.
 
 ![Initial page design](https://www.figma.com/file/0g1k5Z2J3Q9z5X8Y8Y8Y8Y/Transcription-App?node-id=0%3A1)
 ![Initial page design](./05_assets/initial_page_design.png)
+
+## Error handling
+- If microphone permission is denied, explain how to enable microphone access and provide the option to upload an audio or video file instead.
+- If a selected file is unsupported, empty, or corrupted, display a clear error message and allow the user to choose another file.
 
 ## Validation
 
 
 ## Out of scope
-only english- no other langauages
-speaker identification- who is saying something
-text to speech, no reading
+English only—no other languages.
+Speaker identification—identifying who is speaking.
+Text-to-speech; the app will not read text aloud.
 A general-purpose speech-to-text app beyond this project's core audio/video transcription workflow.
 Cloud accounts, cloud synchronization, and multi-user collaboration.
-Native mobile applications or other platform-specific versions.
 Training or fine-tuning custom transcription models.
 Integrations with external storage, meeting, or productivity services.
 
 
 ## Users
-The user will need no extensive background with the interworkings of AI models.
+The user will need no extensive background with the inner workings of AI models.
 -English speakers
 -Access to the standalone app
 -Windows users
--Mac OS users
+-macOS users
 
 ## Screens
 -Webpage with logo to record audio in center of page
