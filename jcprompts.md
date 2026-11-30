@@ -8,3 +8,4 @@
 | 4 | Jackson Cook | Commit these changes and push them to GitHub. | Verified the worktree was already clean and synchronized, then recorded this request in the prompt log. | Yes |
 | 5 | Jackson Cook | Ask whether any incongruent changes remain in the repository. | Checked the worktree and upstream branch: no staged, unstaged, or untracked changes were found, and `main` matches `origin/main`. | Yes |
 | 6 | Jackson Cook | Pull the latest GitHub changes and summarize teammate changes since my last session. | Pulled the latest changes and summarized Benjamin Parker's Out of Scope edits and Matthew McCombie's page design and specification heading edits. | Yes |
+| 7 | Jackson Cook | Pull the latest GitHub changes and summarize teammate changes since my last session. | Pulled the latest changes and summarized Matthew McCombie's standalone app specification update and Benjamin Parker's text-file output requirement. | Yes |
