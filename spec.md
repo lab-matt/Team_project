@@ -11,7 +11,7 @@ Provide a simple web app for a user to record or upload an audio or video file, 
   * How much to retouch/revise 
 - Diarization
 - Transcription model selection
-
+- Dropdown button to then display color examples for color scheme of web page display
 ## Calculations
 None
 
