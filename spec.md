@@ -47,9 +47,17 @@ Integrations with external storage, meeting, or productivity services.
 
 
 ## Users
+The user will need no extensive background with the interworkings of AI models.
+-English speakers
+-Access to the standalone app
+-Windows users
+-Mac OS users
 
 ## Screens
-
+-Webpage with logo to record audio in center of page
+-Option to upload files in center of page
+-Color theme selection in top right corner
+-Spider web behind inputs  - with spiders on it (quantity of spiders increases based on volume of voice)
 ## Platform & Structure
 Standalone app 
 
