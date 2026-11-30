@@ -1,7 +1,7 @@
 # 
 
 ## Purpose
-Provide a simple web app for a user to record or upload an audio or video file, which will be transcribed and summarized.
+Provide a simple standalone app for a user to record or upload an audio or video file, which will be transcribed and summarized.
 
 ## Inputs
 - Audio or video file or live recording
@@ -40,5 +40,10 @@ A general-purpose speech-to-text app beyond this project's core audio/video tran
 
 
 ## Users
+
 ## Screens
+
 ## Platform & Structure
+Standalone app 
+
+### Files
