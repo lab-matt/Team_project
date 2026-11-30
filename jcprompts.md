@@ -10,3 +10,4 @@
 | 6 | Jackson Cook | Pull the latest GitHub changes and summarize teammate changes since my last session. | Pulled the latest changes and summarized Benjamin Parker's Out of Scope edits and Matthew McCombie's page design and specification heading edits. | Yes |
 | 7 | Jackson Cook | Pull the latest GitHub changes and summarize teammate changes since my last session. | Pulled the latest changes and summarized Matthew McCombie's standalone app specification update and Benjamin Parker's text-file output requirement. | Yes |
 | 8 | Jackson Cook | Commit these changes and push them to GitHub. | Pulled the latest changes, preserved and committed the pending Users and Screens specification updates, and recorded this request. | Yes |
+| 9 | Jackson Cook | Commit these changes and push them to GitHub. | Added the two new design mockups to the commit and recorded this request. | Yes |
