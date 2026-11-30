@@ -26,6 +26,10 @@ Location for past transcriptions and summaries to be displayed.
 ## Initial page design
 
 
+
+![Initial page design](https://www.figma.com/file/0g1k5Z2J3Q9z5X8Y8Y8Y8Y/Transcription-App?node-id=0%3A1)
+![Initial page design](./05_assets/initial_page_design.png)
+
 ## Validation
 
 
