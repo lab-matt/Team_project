@@ -9,3 +9,4 @@
 | 5 | BP | Work on the spec Outputs section so the user can choose a text file where their information is stored; edit only the spec. | Added an Outputs requirement for choosing a text file to store the transcription and summary information. | Yes |
 | 6 | BP | Include the web and spider ideas in the spec's Look and Feel section. | Added the oscillating spider web and spiders collecting the voice as a recording visual. | Yes |
 | 7 | BP | Add any other appropriate items to the spec's Out of Scope section. | Added exclusions for cloud accounts/sync and collaboration, native mobile apps, custom model training, and external service integrations. | Yes |
+| 8 | BP | Review the spec and explain what would be helpful to add. | Reviewed the current spec and prepared recommendations without changing the spec content. | Yes |
