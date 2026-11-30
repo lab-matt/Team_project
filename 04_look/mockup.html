@@ -1,0 +1,957 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f4f3ef">
+    <title>Thread — Recording studio mockup</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #1d2926;
+        --muted: #78827d;
+        --paper: #f4f3ef;
+        --card: #fffefa;
+        --line: #e5e6df;
+        --green: #355b50;
+        --green-dark: #203b34;
+        --green-soft: #e7eee9;
+        --orange: #bd6948;
+        --orange-soft: #f5e8e0;
+        --shadow: 0 18px 48px rgb(34 47 41 / 7%);
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        color: var(--ink);
+        background: var(--paper);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        min-width: 320px;
+        min-height: 100vh;
+        margin: 0;
+      }
+
+      button,
+      select {
+        font: inherit;
+      }
+
+      button {
+        color: inherit;
+      }
+
+      .app {
+        display: grid;
+        grid-template-columns: 252px minmax(0, 1fr);
+        min-height: 100vh;
+      }
+
+      .sidebar {
+        display: flex;
+        flex-direction: column;
+        padding: 28px 18px 20px;
+        border-right: 1px solid var(--line);
+        background: #fbfaf7;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        padding: 0 10px;
+        color: var(--ink);
+        font-size: 19px;
+        font-weight: 720;
+        letter-spacing: -0.7px;
+      }
+
+      .brand-mark {
+        display: grid;
+        width: 35px;
+        height: 35px;
+        place-items: center;
+        border-radius: 12px;
+        background: var(--green-dark);
+        color: #f5f1e7;
+      }
+
+      .brand-mark svg {
+        width: 22px;
+        height: 22px;
+      }
+
+      .library-heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin: 48px 8px 12px;
+      }
+
+      .overline {
+        color: var(--muted);
+        font-size: 10px;
+        font-weight: 750;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+      }
+
+      .icon-button {
+        display: grid;
+        width: 30px;
+        height: 30px;
+        place-items: center;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: var(--card);
+      }
+
+      .icon-button svg {
+        width: 15px;
+        height: 15px;
+      }
+
+      .project-list {
+        display: grid;
+        gap: 7px;
+      }
+
+      .project {
+        display: grid;
+        gap: 5px;
+        padding: 13px 12px;
+        border: 1px solid transparent;
+        border-radius: 12px;
+        text-align: left;
+        background: transparent;
+        cursor: default;
+      }
+
+      .project.active {
+        border-color: #e4e9e3;
+        background: #f0f3ee;
+      }
+
+      .project-title {
+        overflow: hidden;
+        font-size: 12px;
+        font-weight: 650;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .project-meta {
+        color: var(--muted);
+        font-size: 10px;
+      }
+
+      .sidebar-bottom {
+        display: grid;
+        gap: 14px;
+        margin-top: auto;
+        padding: 18px 8px 0;
+      }
+
+      .local-note {
+        display: flex;
+        align-items: flex-start;
+        gap: 9px;
+        padding: 12px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        color: var(--muted);
+        font-size: 10px;
+        line-height: 1.5;
+      }
+
+      .local-note svg {
+        flex: 0 0 auto;
+        width: 15px;
+        height: 15px;
+        color: var(--green);
+      }
+
+      .profile {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: #4a5651;
+        font-size: 11px;
+        font-weight: 620;
+      }
+
+      .avatar {
+        display: grid;
+        width: 29px;
+        height: 29px;
+        place-items: center;
+        border-radius: 50%;
+        background: #e8d9cb;
+        color: #755442;
+        font-family: Georgia, serif;
+        font-size: 12px;
+      }
+
+      .main {
+        width: min(100%, 1440px);
+        margin: 0 auto;
+        padding: 28px clamp(24px, 4vw, 64px) 48px;
+      }
+
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 18px;
+        margin-bottom: 48px;
+      }
+
+      .breadcrumb {
+        color: var(--muted);
+        font-size: 11px;
+      }
+
+      .theme-select {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        min-height: 38px;
+        padding: 0 12px;
+        border: 1px solid var(--line);
+        border-radius: 11px;
+        background: var(--card);
+        color: #46534e;
+        font-size: 11px;
+      }
+
+      .theme-swatch {
+        width: 12px;
+        height: 12px;
+        border: 2px solid #fff;
+        border-radius: 50%;
+        background: var(--green);
+        box-shadow: 0 0 0 1px #bcc9c0;
+      }
+
+      .theme-select svg {
+        width: 13px;
+        height: 13px;
+        color: var(--muted);
+      }
+
+      .page-intro {
+        margin-bottom: 28px;
+      }
+
+      .page-intro .overline {
+        color: var(--green);
+      }
+
+      h1,
+      h2,
+      p {
+        margin-top: 0;
+      }
+
+      h1 {
+        margin: 9px 0 8px;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: clamp(32px, 4vw, 48px);
+        font-weight: 500;
+        letter-spacing: -1.5px;
+        line-height: 1.1;
+      }
+
+      .intro-copy {
+        max-width: 540px;
+        margin-bottom: 0;
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.6;
+      }
+
+      .workspace {
+        display: grid;
+        grid-template-columns: minmax(0, 1.45fr) minmax(275px, 0.8fr);
+        align-items: start;
+        gap: 20px;
+      }
+
+      .studio-column {
+        display: grid;
+        gap: 16px;
+        min-width: 0;
+      }
+
+      .recording-card {
+        position: relative;
+        display: grid;
+        min-height: 352px;
+        overflow: hidden;
+        place-items: center;
+        border-radius: 22px;
+        background:
+          radial-gradient(ellipse at 50% 45%, rgb(77 118 101 / 56%), transparent 48%),
+          linear-gradient(145deg, #27473e, #1d342e 78%);
+        box-shadow: var(--shadow);
+        isolation: isolate;
+      }
+
+      .web-art {
+        position: absolute;
+        z-index: -1;
+        inset: -10% -4%;
+        width: 108%;
+        height: 120%;
+        opacity: 0.39;
+      }
+
+      .web-art path,
+      .web-art circle {
+        fill: none;
+        stroke: #d7d4be;
+        stroke-width: 1.1;
+      }
+
+      .web-art .web-node {
+        fill: #d7d4be;
+        stroke: none;
+      }
+
+      .spider {
+        position: absolute;
+        width: 23px;
+        height: 23px;
+        color: #d99a70;
+        opacity: 0.95;
+      }
+
+      .spider-one {
+        top: 24%;
+        left: 22%;
+      }
+
+      .spider-two {
+        right: 19%;
+        bottom: 23%;
+        width: 18px;
+        height: 18px;
+        opacity: 0.72;
+      }
+
+      .record-content {
+        display: grid;
+        justify-items: center;
+        padding: 36px 20px;
+        text-align: center;
+      }
+
+      .record-status {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 22px;
+        color: #e4e8df;
+        font-size: 11px;
+        letter-spacing: 0.3px;
+      }
+
+      .status-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #9dc5a5;
+        box-shadow: 0 0 0 4px rgb(157 197 165 / 14%);
+      }
+
+      .record-button {
+        display: grid;
+        width: 86px;
+        height: 86px;
+        place-items: center;
+        border: 1px solid rgb(255 255 255 / 62%);
+        border-radius: 50%;
+        background: #faf8f0;
+        color: var(--green-dark);
+        box-shadow: 0 10px 28px rgb(8 20 15 / 22%);
+      }
+
+      .record-button svg {
+        width: 29px;
+        height: 29px;
+      }
+
+      .record-content h2 {
+        margin: 20px 0 6px;
+        color: #fffdf6;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 24px;
+        font-weight: 500;
+        letter-spacing: -0.3px;
+      }
+
+      .record-content p {
+        margin-bottom: 0;
+        color: #c4d0c8;
+        font-size: 11px;
+      }
+
+      .upload-card {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 17px 19px;
+        border: 1px dashed #cbd2c9;
+        border-radius: 16px;
+        background: rgb(255 254 250 / 75%);
+      }
+
+      .upload-copy {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 0;
+      }
+
+      .upload-icon {
+        display: grid;
+        flex: 0 0 auto;
+        width: 39px;
+        height: 39px;
+        place-items: center;
+        border-radius: 12px;
+        background: var(--green-soft);
+        color: var(--green);
+      }
+
+      .upload-icon svg {
+        width: 19px;
+        height: 19px;
+      }
+
+      .upload-copy strong,
+      .upload-copy span {
+        display: block;
+      }
+
+      .upload-copy strong {
+        margin-bottom: 4px;
+        font-size: 12px;
+        font-weight: 650;
+      }
+
+      .upload-copy span {
+        color: var(--muted);
+        font-size: 10px;
+      }
+
+      .outline-button {
+        flex: 0 0 auto;
+        min-height: 36px;
+        padding: 0 13px;
+        border: 1px solid #dfe3dc;
+        border-radius: 10px;
+        background: #fffefa;
+        color: #3a554b;
+        font-size: 11px;
+        font-weight: 650;
+      }
+
+      .manual-link {
+        display: flex;
+        justify-content: center;
+        gap: 5px;
+        padding: 5px;
+        color: #62726b;
+        font-size: 11px;
+      }
+
+      .manual-link strong {
+        color: var(--green);
+        font-weight: 650;
+      }
+
+      .settings-card {
+        padding: 20px;
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        background: var(--card);
+        box-shadow: 0 8px 24px rgb(34 47 41 / 3%);
+      }
+
+      .settings-heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 18px;
+      }
+
+      .settings-heading h2 {
+        margin: 0;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 19px;
+        font-weight: 500;
+      }
+
+      .settings-heading svg {
+        width: 17px;
+        height: 17px;
+        color: var(--muted);
+      }
+
+      .field {
+        padding: 14px 0;
+        border-top: 1px solid #eeefea;
+      }
+
+      .field-label {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 8px;
+        font-size: 11px;
+        font-weight: 620;
+      }
+
+      .field-hint {
+        color: var(--muted);
+        font-size: 10px;
+        font-weight: 400;
+      }
+
+      .select-control {
+        width: 100%;
+        min-height: 38px;
+        padding: 0 10px;
+        border: 1px solid #e4e7e1;
+        border-radius: 9px;
+        background: #fffefa;
+        color: #4c5a54;
+        font-size: 11px;
+      }
+
+      .toggle-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .toggle-copy strong,
+      .toggle-copy span {
+        display: block;
+      }
+
+      .toggle-copy strong {
+        margin-bottom: 3px;
+        font-size: 11px;
+        font-weight: 620;
+      }
+
+      .toggle-copy span {
+        color: var(--muted);
+        font-size: 10px;
+      }
+
+      .switch {
+        position: relative;
+        flex: 0 0 auto;
+        width: 34px;
+        height: 20px;
+        border: 0;
+        border-radius: 20px;
+        background: #d9ded8;
+      }
+
+      .switch::after {
+        position: absolute;
+        top: 3px;
+        left: 3px;
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: white;
+        box-shadow: 0 1px 3px rgb(0 0 0 / 18%);
+        content: "";
+      }
+
+      .switch.on {
+        background: var(--green);
+      }
+
+      .switch.on::after {
+        left: 17px;
+      }
+
+      .range-row {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+      }
+
+      .range-row span {
+        color: var(--muted);
+        font-size: 9px;
+      }
+
+      .range-track {
+        position: relative;
+        flex: 1;
+        height: 4px;
+        border-radius: 4px;
+        background: #e8ebe5;
+      }
+
+      .range-track::before {
+        position: absolute;
+        inset: 0 38% 0 0;
+        border-radius: inherit;
+        background: var(--green);
+        content: "";
+      }
+
+      .range-track::after {
+        position: absolute;
+        top: 50%;
+        left: 62%;
+        width: 12px;
+        height: 12px;
+        transform: translate(-50%, -50%);
+        border: 2px solid white;
+        border-radius: 50%;
+        background: var(--green);
+        box-shadow: 0 0 0 1px #a9b8ae;
+        content: "";
+      }
+
+      .save-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding-top: 14px;
+        border-top: 1px solid #eeefea;
+      }
+
+      .save-label {
+        color: #53615b;
+        font-size: 10px;
+      }
+
+      .save-button {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 8px 9px;
+        border: 1px solid #e4e7e1;
+        border-radius: 8px;
+        background: #fffefa;
+        color: #46564f;
+        font-size: 10px;
+      }
+
+      .save-button svg {
+        width: 13px;
+        height: 13px;
+      }
+
+      .mockup-note {
+        margin: 13px 0 0;
+        color: #929b95;
+        font-size: 9px;
+        line-height: 1.5;
+        text-align: center;
+      }
+
+      @media (max-width: 980px) {
+        .app {
+          grid-template-columns: 218px minmax(0, 1fr);
+        }
+
+        .main {
+          padding-right: 28px;
+          padding-left: 28px;
+        }
+
+        .workspace {
+          grid-template-columns: minmax(0, 1fr);
+        }
+
+        .settings-card {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 0 18px;
+        }
+
+        .settings-heading,
+        .save-row {
+          grid-column: 1 / -1;
+        }
+      }
+
+      @media (max-width: 680px) {
+        .app {
+          display: block;
+        }
+
+        .sidebar {
+          padding: 15px 18px 12px;
+          border-right: 0;
+          border-bottom: 1px solid var(--line);
+        }
+
+        .brand {
+          padding: 0;
+        }
+
+        .library-heading {
+          display: flex;
+          margin: 18px 0 8px;
+        }
+
+        .project-list {
+          display: grid;
+          grid-auto-columns: minmax(195px, 0.8fr);
+          grid-auto-flow: column;
+          gap: 8px;
+          overflow-x: auto;
+          padding-bottom: 4px;
+        }
+
+        .sidebar-bottom {
+          display: none;
+        }
+
+        .main {
+          padding: 20px 18px 36px;
+        }
+
+        .topbar {
+          margin-bottom: 33px;
+        }
+
+        .workspace {
+          gap: 14px;
+        }
+
+        .recording-card {
+          min-height: 320px;
+        }
+
+        .settings-card {
+          display: block;
+        }
+      }
+
+      @media (max-width: 430px) {
+        .breadcrumb {
+          font-size: 10px;
+        }
+
+        .theme-select {
+          gap: 7px;
+          min-height: 35px;
+          padding: 0 9px;
+          font-size: 10px;
+        }
+
+        .upload-card {
+          align-items: flex-start;
+          flex-direction: column;
+        }
+
+        .outline-button {
+          align-self: stretch;
+        }
+
+        .manual-link {
+          flex-wrap: wrap;
+          line-height: 1.5;
+          text-align: center;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <aside class="sidebar" aria-label="Project library">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M12 3.2v17.6M4.6 7.5l14.8 9M4.6 16.5l14.8-9M8.2 4.7l7.6 14.6M15.8 4.7 8.2 19.3" stroke="currentColor" stroke-linecap="round" stroke-width="1.25"/>
+              <circle cx="12" cy="12" r="3.1" stroke="currentColor" stroke-width="1.25"/>
+            </svg>
+          </span>
+          <span>thread</span>
+        </div>
+
+        <div class="library-heading">
+          <span class="overline">Your library</span>
+          <button class="icon-button" type="button" aria-label="Create a new project">
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="M10 4v12M4 10h12" stroke="currentColor" stroke-linecap="round" stroke-width="1.6"/>
+            </svg>
+          </button>
+        </div>
+
+        <nav class="project-list" aria-label="Past transcriptions">
+          <button class="project active" type="button">
+            <span class="project-title">Team sync — product direction</span>
+            <span class="project-meta">Today · Audio recording</span>
+          </button>
+          <button class="project" type="button">
+            <span class="project-title">Interview with Maya Chen</span>
+            <span class="project-meta">Yesterday · MP3</span>
+          </button>
+          <button class="project" type="button">
+            <span class="project-title">Field notes from the coast</span>
+            <span class="project-meta">Monday · WAV</span>
+          </button>
+        </nav>
+
+        <div class="sidebar-bottom">
+          <div class="local-note">
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="M10 2.8 4.1 5v4.4c0 3.8 2.4 6.4 5.9 7.8 3.5-1.4 5.9-4 5.9-7.8V5L10 2.8Z" stroke="currentColor" stroke-linejoin="round" stroke-width="1.3"/>
+              <path d="m7.6 9.8 1.6 1.6 3.3-3.5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.3"/>
+            </svg>
+            <span>Your recordings and transcripts stay on this device.</span>
+          </div>
+          <div class="profile">
+            <span class="avatar" aria-hidden="true">T</span>
+            <span>Local workspace</span>
+          </div>
+        </div>
+      </aside>
+
+      <main class="main">
+        <header class="topbar">
+          <span class="breadcrumb">Workspace <span aria-hidden="true">/</span> New session</span>
+          <button class="theme-select" type="button" aria-label="Color theme: Forest">
+            <span class="theme-swatch" aria-hidden="true"></span>
+            <span>Forest theme</span>
+            <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="m4 6 4 4 4-4" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.4"/>
+            </svg>
+          </button>
+        </header>
+
+        <section class="page-intro" aria-labelledby="page-title">
+          <p class="overline">Your recording studio</p>
+          <h1 id="page-title">Catch every word.</h1>
+          <p class="intro-copy">Start a conversation, bring in a recording, or shape your notes into a clear transcript.</p>
+        </section>
+
+        <div class="workspace">
+          <section class="studio-column" aria-label="Start a transcription">
+            <div class="recording-card">
+              <svg class="web-art" viewBox="0 0 760 460" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                <g>
+                  <path d="M380 230 25 40M380 230 100 8M380 230 220 0M380 230 380 0M380 230 540 0M380 230 660 20M380 230 745 70M380 230 760 210M380 230 740 390M380 230 605 455M380 230 430 460M380 230 270 455M380 230 110 420M380 230 0 320M380 230 0 170"/>
+                  <path d="M82 61Q380 130 678 58M34 111Q380 190 724 108M10 164Q380 250 750 162M5 220Q380 303 755 220M18 275Q380 350 740 277M62 334Q380 405 690 335M150 390Q380 445 610 391"/>
+                  <path d="M115 33Q110 230 149 404M211 12Q195 230 237 444M300 4Q290 230 310 456M460 5Q470 230 450 456M550 16Q585 230 540 444M650 33Q695 230 625 405"/>
+                  <circle cx="380" cy="230" r="20"/>
+                  <circle cx="380" cy="230" r="41"/>
+                </g>
+                <circle class="web-node" cx="100" cy="8" r="3"/>
+                <circle class="web-node" cx="660" cy="20" r="3"/>
+                <circle class="web-node" cx="740" cy="390" r="3"/>
+                <circle class="web-node" cx="110" cy="420" r="3"/>
+              </svg>
+
+              <svg class="spider spider-one" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="m8 8-4-3m4 7H3m5 1-4 4m8-9 4-4m-4 7h6m-6 2 4 4" stroke="currentColor" stroke-linecap="round" stroke-width="1.4"/>
+                <ellipse cx="11" cy="11.5" rx="3.4" ry="4.1" fill="currentColor"/>
+              </svg>
+              <svg class="spider spider-two" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="m8 8-4-3m4 7H3m5 1-4 4m8-9 4-4m-4 7h6m-6 2 4 4" stroke="currentColor" stroke-linecap="round" stroke-width="1.4"/>
+                <ellipse cx="11" cy="11.5" rx="3.4" ry="4.1" fill="currentColor"/>
+              </svg>
+
+              <div class="record-content">
+                <div class="record-status"><span class="status-dot"></span>Ready when you are</div>
+                <button class="record-button" type="button" aria-label="Start audio recording">
+                  <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
+                    <rect x="11" y="4" width="10" height="17" rx="5" stroke="currentColor" stroke-width="2"/>
+                    <path d="M7 15v1a9 9 0 0 0 18 0v-1M16 25v4m-5 0h10" stroke="currentColor" stroke-linecap="round" stroke-width="2"/>
+                  </svg>
+                </button>
+                <h2>Record a conversation</h2>
+                <p>Your voice brings the web to life.</p>
+              </div>
+            </div>
+
+            <div class="upload-card">
+              <div class="upload-copy">
+                <span class="upload-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none">
+                    <path d="M12 15V4m0 0L8 8m4-4 4 4M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"/>
+                  </svg>
+                </span>
+                <span><strong>Have a recording already?</strong><span>WAV, MP3, M4A, MP4, or MOV</span></span>
+              </div>
+              <button class="outline-button" type="button">Choose a file</button>
+            </div>
+
+            <div class="manual-link"><span>Prefer to start with words?</span><strong>Enter text manually</strong></div>
+          </section>
+
+          <aside class="settings-card" aria-label="Transcription settings">
+            <div class="settings-heading">
+              <h2>Session settings</h2>
+              <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <path d="M10 3v2m0 10v2M3 10h2m10 0h2M5.1 5.1l1.4 1.4m7 7 1.4 1.4m0-9.8-1.4 1.4m-7 7-1.4 1.4" stroke="currentColor" stroke-linecap="round" stroke-width="1.4"/>
+                <circle cx="10" cy="10" r="3" stroke="currentColor" stroke-width="1.4"/>
+              </svg>
+            </div>
+
+            <div class="field">
+              <label class="field-label" for="model">Transcription model <span class="field-hint">Choose a model</span></label>
+              <select class="select-control" id="model">
+                <option>Balanced · Recommended</option>
+                <option>Fast</option>
+                <option>High accuracy</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <div class="toggle-row">
+                <span class="toggle-copy"><strong>Speaker labels</strong><span>Separate voices in the transcript</span></span>
+                <span class="switch on" aria-label="Speaker labels enabled"></span>
+              </div>
+            </div>
+
+            <div class="field">
+              <div class="toggle-row">
+                <span class="toggle-copy"><strong>Create a summary</strong><span>Include a concise overview</span></span>
+                <span class="switch on" aria-label="Summary enabled"></span>
+              </div>
+            </div>
+
+            <div class="field">
+              <div class="field-label"><span>Retouch &amp; revise</span><span class="field-hint">Light edit</span></div>
+              <div class="range-row" aria-label="Retouch and revise level: light">
+                <span>Off</span><span class="range-track" aria-hidden="true"></span><span>More</span>
+              </div>
+            </div>
+
+            <div class="save-row">
+              <span class="save-label">Save transcript to</span>
+              <button class="save-button" type="button">
+                <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path d="M3 2.5h7l3 3v8H3v-11Zm2 0v4h6v-4m-6 9h6" stroke="currentColor" stroke-linejoin="round" stroke-width="1.1"/>
+                </svg>
+                Choose text file
+              </button>
+            </div>
+            <p class="mockup-note">Visual mockup · Controls are illustrative and do not start a recording.</p>
+          </aside>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>

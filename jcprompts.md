@@ -12,3 +12,4 @@
 | 8 | Jackson Cook | Commit these changes and push them to GitHub. | Pulled the latest changes, preserved and committed the pending Users and Screens specification updates, and recorded this request. | Yes |
 | 9 | Jackson Cook | Commit these changes and push them to GitHub. | Added the two new design mockups to the commit and recorded this request. | Yes |
 | 10 | Jackson Cook | Can you use this picture when you design the webpage layout? Do I need to add any clarifications to `spec.md` so that this picture can be used correctly? | Corrected the spec to reference the layout sketch and clarified its intended layout and use as a wireframe. | Yes |
+| 11 | Jackson Cook | Can you create a mockup of the webpage design based on what is currently in the spec.md? | Created a responsive, self-contained HTML mockup in `04_look/mockup.html` and recorded this request. | Yes |
