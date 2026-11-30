@@ -1,5 +1,5 @@
 - Read spec.md before making any change.
-- After each request, add an entry to a prompts.md(Create 3 prompts for each of the users, bpprompts.md, mmprompts.md, and jcprompts.md): who entered the prompt (use the name from `git config user.name`), what they asked, what you changed, and whether it worked.
+- After each request, add an entry to a prompts.md(Create 3 prompt files for each of the users, bpprompts.md, mmprompts.md, and jcprompts.md): who entered the prompt (use the name from `git config user.name`), what they asked, what you changed, and whether it worked.
 - Pull before starting work, and push after every change that passes validation.
 - Units are US customary; label every number shown to the user.
 - Rerun the validation cases in spec.md after every change.
