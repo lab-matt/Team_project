@@ -4,3 +4,4 @@
 |---|---|---|---|---|
 | 1 | BP | Create `bpprompts.md` and record all of my prompts and the entries there. | Created this prompt log and recorded the request. No `spec.md` or validation cases were present in the checkout. | Yes |
 | 2 | BP | Do not use my name; use the initials `BP` instead. | Updated the author entry to use `BP` and recorded this request. | Yes |
+| 3 | BP | Use `BP` only for my entries, not for other users’ entries in other prompt files. | Confirmed that this checkout contains only `bpprompts.md`; no other prompt files or other-user entries were changed. | Yes |
