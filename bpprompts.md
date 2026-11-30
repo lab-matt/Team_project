@@ -6,3 +6,4 @@
 | 2 | BP | Do not use my name; use the initials `BP` instead. | Updated the author entry to use `BP` and recorded this request. | Yes |
 | 3 | BP | Use `BP` only for my entries, not for other users' entries in other prompt files. | Confirmed that this checkout contains only `bpprompts.md`; no other prompt files or other-user entries were changed. | Yes |
 | 4 | BP | Add speech-to-text scope clarification to the spec's Out of Scope section. | Added a boundary excluding a general-purpose speech-to-text app beyond the project's core transcription workflow. | Yes |
+| 5 | BP | Work on the spec Outputs section so the user can choose a text file where their information is stored; edit only the spec. | Added an Outputs requirement for choosing a text file to store the transcription and summary information. | Yes |

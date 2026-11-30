@@ -16,7 +16,7 @@ Provide a simple standalone app for a user to record or upload an audio or video
 None
 
 ## Outputs
-
+- The user can choose a text file where the transcription and summary information will be stored.
 
 ## Look and feel
 Toggle Slider for "Summarize" and "Retouch/Revise" options.
