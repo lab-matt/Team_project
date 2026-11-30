@@ -22,8 +22,11 @@ None
 Toggle Slider for "Summarize" and "Retouch/Revise" options.
 Slider for "Retouch/Revise" option to select the level of retouching/revision desired.
 Location for past transcriptions and summaries to be displayed.
+Web-and-spider visual during recording: the spider web oscillates with the user's voice while spiders appear and collect it.
 
 ## Initial page design
+- look at initial_page_design.png in 05_assests and have the page have similar characteristics of viewing past projects, and a option to record voice.
+-When the voice records have it show the voice is being recorded by doing the following:
 - lets make a spider web that as a person talks the spiderweb oscilates and spiders come onto the web and collect the voice.
 
 ![Initial page design](https://www.figma.com/file/0g1k5Z2J3Q9z5X8Y8Y8Y8Y/Transcription-App?node-id=0%3A1)
