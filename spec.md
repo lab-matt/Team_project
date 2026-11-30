@@ -24,6 +24,7 @@ Slider for "Retouch/Revise" option to select the level of retouching/revision de
 Location for past transcriptions and summaries to be displayed.
 
 ## Initial page design
+- lets make a spider web that as a person talks the spiderweb oscilates and spiders come onto the web and collect the voice.
 
 
 
@@ -34,4 +35,7 @@ Location for past transcriptions and summaries to be displayed.
 
 
 ## Out of scope
-
+only enlgish- no other langauages
+speaker identification- who is saying something
+text to speech, no reading
+A general-purpose speech-to-text app beyond this project's core audio/video transcription workflow.
