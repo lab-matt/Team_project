@@ -11,3 +11,4 @@
 | 7 | BP | Add any other appropriate items to the spec's Out of Scope section. | Added exclusions for cloud accounts/sync and collaboration, native mobile apps, custom model training, and external service integrations. | Yes |
 | 8 | BP | Review the spec and explain what would be helpful to add. | Reviewed the current spec and prepared recommendations without changing the spec content. | Yes |
 | 9 | BP | Add clarification for microphone permissions and invalid files, and fix spelling in the spec. | Added error-handling requirements and corrected spelling and wording throughout the affected spec sections. | Yes |
+| 10 | BP | Specify the supported files in the spec. | Added supported upload formats for audio and video files to the Inputs section. | Yes |

@@ -5,6 +5,7 @@ Provide a simple standalone app for a user to record or upload an audio or video
 
 ## Inputs
 - Audio or video file or live recording
+- Supported upload formats: WAV, MP3, M4A, MP4, and MOV.
 - Options for 
   * Manual text input
   * Whether to summarize
