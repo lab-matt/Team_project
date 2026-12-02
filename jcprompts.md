@@ -16,4 +16,5 @@
 | 12 | Jackson Cook | Commit these changes. | Confirmed the webpage mockup was already committed and pushed; recorded this request without adding the unrelated `.DS_Store` file. | Yes |
 | 13 | Jackson Cook | Pull the latest GitHub changes and summarize teammate changes since my last session. | Pulled successfully; `origin/main` was already at the last-session commit, so there were no new teammate changes to summarize. | Yes |
 | 14 | Jackson Cook | Commit these changes and push them to GitHub. | Integrated the upstream specification rewrite, retained the grid-paper clarification, included the requested mockup deletion, and recorded this request. | Yes |
+| 15 | Jackson Cook | For this project, would it work to store the previous transcriptions as SRT files after they have been transcribed all in a specific folder on the app user's computer? | Explained that local SRT storage works for timed transcript captions, with limitations for summaries and full result history; made no specification changes. | Yes |
 
