@@ -53,7 +53,7 @@ When a change crosses ownership areas, the owner of the affected area leads the 
 
 ### Processing options
 
-- **Speaker identification:** On or Off. When On, group transcript text by detected speaker and use neutral labels such as “Speaker A” and “Speaker B.” The UI must explain that labels are inferred and may be wrong; it must not ask for a person's identity.
+- **Speaker identification:** On or Off. When On, group transcript text by detected speaker and use neutral default labels such as “Speaker A” and “Speaker B.” Explain that speaker assignments are inferred and may be wrong. After transcription, let users optionally assign or edit display names for detected speakers; names are user-provided and must not be inferred or verified by the app.
 - **Transcription model:** Offer only models that are installed and usable on the current computer. Show the model name and a short quality/speed description. If no model is available, explain how to install or select one rather than failing silently.
 - **Summarize:** On or Off. When On, produce a concise summary after transcription and show it separately from the transcript.
 - **Retouch/revise:** Off, Light, or Standard. Retouching may fix punctuation, capitalization, and obvious disfluencies, but must not add facts, remove meaningful content, or replace the original transcript. The original transcript remains recoverable.
@@ -76,9 +76,15 @@ The result view must provide separate, clearly labeled areas for:
 - Any user-entered context or corrections.
 - The selected source filename and processing options.
 
-The user can choose a destination and filename for a plain-text export. The export must include the transcript and, when enabled, the summary; it must identify each section and preserve speaker labels. If the export fails, retain the result in the app and explain how to try again.
+After transcription, automatically save the transcript as an SRT subtitle file in a per-user app data folder. Let the user choose a different storage folder. Generate valid, ordered SRT cues from timestamped transcript segments, with start and end times. Include speaker labels or user-assigned names in cue text; do not put summaries, context, or processing options in the SRT file.
 
-The app should show recent local results in a history panel. History entries should include a readable name, source type, and created date/time, and should reopen the saved result without requiring the original media file. The user must be able to remove a history entry through an explicit action.
+Keep a separate app-managed local result record for each job, containing the summary, context, source filename and processing options, original transcript, current edited transcript, speaker names, and the associated SRT location. This record must let history reopen the complete result without requiring the original media file.
+
+The user can edit a transcript and assign or change speaker names from the result view or a saved history item. Save these edits and update the associated SRT and future plain-text exports, while keeping the original transcript recoverable.
+
+The user can choose a destination and filename for a plain-text export. The export must include the current transcript and, when enabled, the summary; it must identify each section and preserve speaker labels or assigned names. If the export fails, retain the result in the app and explain how to try again.
+
+The app should show recent local results in a history panel. History entries should include a readable name, source type, and created date/time. The user must be able to remove a history entry through an explicit action; removing it deletes its app-managed result record and SRT file, but not copies the user explicitly exported elsewhere.
 
 ## Look and feel
 
@@ -100,12 +106,13 @@ The app should show recent local results in a history panel. History entries sho
 - No speech detected: show the result as empty or low-confidence and offer another file or recording; do not invent transcript text.
 - Processing failure: preserve the source selection and show Retry and Choose Another File actions.
 - Export failure: preserve the result and offer Retry with a different destination.
+- Local result or SRT save failure: preserve the transcript in the current session, explain what could not be saved, and offer Retry or another storage folder.
 
 ## Privacy and data handling
 
 - The default workflow is local processing and local storage.
 - Do not require cloud accounts, telemetry, or external storage integrations for the core workflow.
-- Tell the user where local history is stored and provide a way to delete an individual result.
+- Tell the user where local history and SRT files are stored, allow the storage folder to be changed, and provide a way to delete an individual result.
 - Do not display or persist microphone audio after the user deletes the related result unless the user explicitly saved the source file.
 
 ## Validation
@@ -142,6 +149,11 @@ Run these cases on every implementation change. Record the result and any defect
 - Action: cancel a processing job, start another job, save its result, close and reopen the app, then remove the saved history entry.
 - Expected: cancellation is acknowledged, the new job can complete, the saved result reopens without the source media, and the removed entry no longer appears.
 
+### Case: SRT storage, speaker names, and history editing
+
+- Action: transcribe a multi-speaker recording, assign names to the detected speakers, change the storage folder, save the result, reopen it from history, edit the transcript, export it, and remove the history entry.
+- Expected: the SRT contains valid ordered cues with timestamps and the assigned names; the summary and processing details remain in the separate local result record; edits and speaker names persist to the SRT and plain-text export; the original transcript remains recoverable; and removing the history item deletes its app-managed result record and SRT file.
+
 ### Case: accessibility and layout
 
 - Action: use keyboard navigation, a screen reader, a narrow window, dark theme, and reduced-motion settings.
@@ -156,7 +168,7 @@ Run these cases on every implementation change. Record the result and any defect
 - Training or fine-tuning custom transcription models.
 - Integrations with external storage, meeting, or productivity services.
 - Native mobile applications.
-- Identifying speakers by their real names or verifying speaker identity.
+- Automatically inferring speakers' real names or verifying speaker identity.
 
 ## Platform and structure
 
