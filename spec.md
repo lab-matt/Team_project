@@ -71,7 +71,7 @@ The app should show recent local results in a history panel. History entries sho
 
 ## Look and feel
 
-- Use [initial_page_designscheme.png](./05_assets/initial_page_designscheme.png) as a low-fidelity layout wireframe. Recreate its layout in the webpage rather than using the photographed sketch as a background.
+- Use [initial_page_designscheme.png](./05_assets/initial_page_designscheme.png) as a low-fidelity layout wireframe. Recreate its layout in the webpage rather than using the photographed sketch as a background. The sketch is hand drawn on grid paper. The spiderweb doesn't need grids like in the picture.
 - Keep past transcriptions and summaries in a panel on the left, recording near the center, file upload directly below recording, and theme selection in the upper-right.
 - Place the spider-web visual behind the central actions without obscuring controls or text, and adapt the layout to the available viewport.
 - During recording, animate the web in response to microphone volume and let spiders appear to collect the voice. The animation is decorative and must not be required for recording or processing.
