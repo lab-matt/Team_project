@@ -1,69 +1,152 @@
-# 
+# Speech-to-Text App Specification
 
 ## Purpose
-Provide a simple standalone app for a user to record or upload an audio or video file, which will be transcribed and summarized.
--can identify different speakers
+
+Build a standalone desktop app for English-speaking users on Windows and macOS. A user can record speech or import an audio/video file, produce a transcript, optionally identify speakers and create a summary, review the result, and export it as a plain-text file.
+
+The app should be useful without requiring the user to understand speech-recognition models. It must keep the original transcript available when editing, summarizing, or exporting results.
+
+## Goals
+
+- Make recording and file import equally visible on the main screen.
+- Produce a readable transcript with speaker labels when diarization is enabled.
+- Let the user choose whether to summarize and how aggressively to retouch the displayed transcript.
+- Make failures recoverable with a clear explanation and another action to try.
+- Keep audio, transcripts, summaries, and history local to the app unless a future specification explicitly adds synchronization.
+
+## Users and platform
+
+- English-speaking users with no specialist knowledge of AI models.
+- Windows and macOS desktop users.
+- A working microphone is required for recording; file import remains available when recording is unavailable.
+- The app must work as a standalone installation and must not require an account.
 
 ## Inputs
-- Audio or video file or live recording
-- Supported upload formats: WAV, MP3, M4A, MP4, and MOV.
-- Options for 
-  * Manual text input
-  * Whether to summarize
-  * How much to retouch/revise 
-- Diarization
-- Transcription model selection
-- Dropdown button to then display color examples for color scheme of web page display
-## Calculations
-None
+
+### Recording
+
+- A clear Record control starts and stops microphone capture.
+- Before recording begins, show the selected microphone when one is available.
+- Show an elapsed recording duration while recording and provide a visible Stop control.
+- Ask for microphone permission only when recording is requested.
+- If permission is denied, explain how to enable it and keep file import available.
+- Do not upload microphone data or imported media without an explicit future requirement to do so.
+
+### File import
+
+- Accept audio or video files in WAV, MP3, M4A, MP4, and MOV formats.
+- For video, transcribe the available audio track; the video image is not part of the transcript.
+- Show the selected filename, file type, and processing state before and during transcription.
+- Permit the user to cancel processing and choose another file.
+- Reject unsupported, empty, unreadable, or corrupt files with a specific, human-readable error.
+
+### Processing options
+
+- **Speaker identification:** On or Off. When On, group transcript text by detected speaker and use neutral labels such as “Speaker A” and “Speaker B.” The UI must explain that labels are inferred and may be wrong; it must not ask for a person's identity.
+- **Transcription model:** Offer only models that are installed and usable on the current computer. Show the model name and a short quality/speed description. If no model is available, explain how to install or select one rather than failing silently.
+- **Summarize:** On or Off. When On, produce a concise summary after transcription and show it separately from the transcript.
+- **Retouch/revise:** Off, Light, or Standard. Retouching may fix punctuation, capitalization, and obvious disfluencies, but must not add facts, remove meaningful content, or replace the original transcript. The original transcript remains recoverable.
+- **Manual text input:** Provide an optional context or correction field. Clearly distinguish user-entered text from machine-generated transcript text.
+
+## Processing behavior
+
+- Show a progress state with the current stage, such as preparing media, transcribing, identifying speakers, or creating a summary.
+- Keep the interface responsive during processing.
+- Preserve the transcript if summary generation fails; show the summary error separately.
+- If the user starts a new job, ask before discarding unsaved results.
+- A new job replaces the active result only after the user confirms or the current result has been saved.
 
 ## Outputs
-- The user can choose a text file where the transcription and summary information will be stored.
+
+The result view must provide separate, clearly labeled areas for:
+
+- The transcript, including speaker labels when enabled.
+- The optional summary.
+- Any user-entered context or corrections.
+- The selected source filename and processing options.
+
+The user can choose a destination and filename for a plain-text export. The export must include the transcript and, when enabled, the summary; it must identify each section and preserve speaker labels. If the export fails, retain the result in the app and explain how to try again.
+
+The app should show recent local results in a history panel. History entries should include a readable name, source type, and created date/time, and should reopen the saved result without requiring the original media file. The user must be able to remove a history entry through an explicit action.
 
 ## Look and feel
-Toggle Slider for "Summarize" and "Retouch/Revise" options.
-Slider for "Retouch/Revise" option to select the level of retouching/revision desired.
-Location for past transcriptions and summaries to be displayed.
-Web-and-spider visual during recording: the spider web oscillates with the user's voice while spiders appear and collect it.
 
-## Initial page design
 - Use [initial_page_designscheme.png](./05_assets/initial_page_designscheme.png) as a low-fidelity layout wireframe. Recreate its layout in the webpage rather than using the photographed sketch as a background.
 - Keep past transcriptions and summaries in a panel on the left, recording near the center, file upload directly below recording, and theme selection in the upper-right.
 - Place the spider-web visual behind the central actions without obscuring controls or text, and adapt the layout to the available viewport.
-- When recording begins, show that the user's voice is being captured.
-- During recording, the spider web oscillates as the person talks, and spiders appear to collect the voice.
+- During recording, animate the web in response to microphone volume and let spiders appear to collect the voice. The animation is decorative and must not be required for recording or processing.
+- Provide at least a light and dark theme. Theme changes must not alter transcript content.
+- Provide a reduced-motion option or honor the operating system's reduced-motion preference.
+- Use text labels and keyboard-focus states for every primary action; color alone must not communicate an error or status.
+- Display processing status and errors in text that can be read by assistive technology.
 
-![Initial page design wireframe](./05_assets/initial_page_designscheme.png)
+## Error handling and recovery
 
-## Error handling
-- If microphone permission is denied, explain how to enable microphone access and provide the option to upload an audio or video file instead.
-- If a selected file is unsupported, empty, or corrupted, display a clear error message and allow the user to choose another file.
+- Microphone permission denied: explain the platform permission step, offer Retry, and keep Import File available.
+- No microphone found: explain the issue and offer Import File.
+- Unsupported, empty, or corrupt file: identify the problem and allow another file to be selected.
+- Missing audio track: explain that the selected video has no usable audio.
+- No speech detected: show the result as empty or low-confidence and offer another file or recording; do not invent transcript text.
+- Processing failure: preserve the source selection and show Retry and Choose Another File actions.
+- Export failure: preserve the result and offer Retry with a different destination.
+
+## Privacy and data handling
+
+- The default workflow is local processing and local storage.
+- Do not require cloud accounts, telemetry, or external storage integrations for the core workflow.
+- Tell the user where local history is stored and provide a way to delete an individual result.
+- Do not display or persist microphone audio after the user deletes the related result unless the user explicitly saved the source file.
 
 ## Validation
 
+Run these cases on every implementation change. Record the result and any defect in the project validation notes.
+
+### Case: two speakers with background audio
+
+- Input: `02_validation/two_person_conversation_with_background.wav`.
+- Expected: processing completes without crashing; the transcript contains the five spoken turns in `02_validation/two_person_conversation_with_background.md` in the same order; with speaker identification enabled, two consistent speaker labels are shown; background audio does not become invented speech.
+
+### Case: supported file import
+
+- Input: one valid file for each supported extension: WAV, MP3, M4A, MP4, and MOV.
+- Expected: each file can be selected, its filename is shown, processing can start, and the result view identifies the source file.
+
+### Case: recording permission recovery
+
+- Action: deny microphone permission, then attempt to record.
+- Expected: the app explains the permission problem, offers Retry, and still allows file import.
+
+### Case: invalid file recovery
+
+- Action: select an unsupported extension, an empty file, and a corrupt file.
+- Expected: each selection produces a specific error, does not crash, and leaves the user able to select another file.
+
+### Case: options and output integrity
+
+- Action: process a valid input with speaker identification and summarization enabled, then choose Light retouching and export.
+- Expected: the result contains separately labeled transcript and summary sections, speaker labels remain consistent, the original transcript remains available, and the exported plain-text file can be reopened with the same content.
+
+### Case: cancellation and history
+
+- Action: cancel a processing job, start another job, save its result, close and reopen the app, then remove the saved history entry.
+- Expected: cancellation is acknowledged, the new job can complete, the saved result reopens without the source media, and the removed entry no longer appears.
+
+### Case: accessibility and layout
+
+- Action: use keyboard navigation, a screen reader, a narrow window, dark theme, and reduced-motion settings.
+- Expected: primary controls are reachable and labeled, status/errors are announced as text, content remains usable without horizontal clipping, contrast remains readable, and decorative motion is reduced or stopped.
 
 ## Out of scope
-English only—no other languages.
-Text-to-speech; the app will not read text aloud.
-A general-purpose speech-to-text app beyond this project's core audio/video transcription workflow.
-Cloud accounts, cloud synchronization, and multi-user collaboration.
-Training or fine-tuning custom transcription models.
-Integrations with external storage, meeting, or productivity services.
 
+- Languages other than English.
+- Text-to-speech; the app will not read text aloud.
+- A general-purpose speech-to-text platform beyond this project's core audio/video transcription workflow.
+- Cloud accounts, cloud synchronization, telemetry, and multi-user collaboration.
+- Training or fine-tuning custom transcription models.
+- Integrations with external storage, meeting, or productivity services.
+- Native mobile applications.
+- Identifying speakers by their real names or verifying speaker identity.
 
-## Users
-The user will need no extensive background with the inner workings of AI models.
--English speakers
--Access to the standalone app
--Windows users
--macOS users
+## Platform and structure
 
-## Screens
--Webpage with logo to record audio in center of page
--Option to upload files in center of page
--Color theme selection in top right corner
--Spider web behind inputs  - with spiders on it (quantity of spiders increases based on volume of voice)
-## Platform & Structure
-Standalone app 
-
-### Files
+The deliverable is a standalone desktop app for Windows and macOS. Keep the numbered project folders for documentation and supporting material. When implementation begins, place application source, packaging configuration, tests, and generated builds in the structure described in [00_planning/README.md](./00_planning/README.md). Runtime assets must resolve from the installed application's bundled-resource path rather than the current working directory.
