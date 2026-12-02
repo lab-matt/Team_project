@@ -14,6 +14,17 @@ The app should be useful without requiring the user to understand speech-recogni
 - Make failures recoverable with a clear explanation and another action to try.
 - Keep audio, transcripts, summaries, and history local to the app unless a future specification explicitly adds synchronization.
 
+## Team Workflow
+
+The team will use the following ownership areas. Owners are responsible for keeping their area aligned with this specification, documenting blockers, and requesting review from the other team members before merging substantial changes.
+
+- **Benjamin Parker:** Own the product specification, acceptance criteria, validation fixtures, error-handling requirements, privacy requirements, and final review that the implemented behavior matches the specification.
+- **Matthew McCombie:** Own project planning, application architecture, speech-model integration, local data flow, packaging, and build/run documentation. Coordinate technical decisions that affect both Windows and macOS.
+- **Jackson Cook:** Own the user interface and experience, page layout, themes, spider-web recording visual, responsive behavior, accessibility presentation, and design mockups.
+- **All team members:** Review changes, run the validation cases relevant to their work, keep prompt logs current, avoid committing generated builds or private user data, and communicate changes that affect another owner's area.
+
+When a change crosses ownership areas, the owner of the affected area leads the review and the contributing owner verifies the implementation. The team should update this section if responsibilities change.
+
 ## Users and platform
 
 - English-speaking users with no specialist knowledge of AI models.
@@ -104,7 +115,7 @@ Run these cases on every implementation change. Record the result and any defect
 ### Case: two speakers with background audio
 
 - Input: `02_validation/two_person_conversation_with_background.wav`.
-- Expected: processing completes without crashing; the transcript contains the five spoken turns in `02_validation/two_person_conversation_with_background.md` in the same order; with speaker identification enabled, two consistent speaker labels are shown; background audio does not become invented speech.
+- Expected: processing completes without crashing; the transcript contains the six spoken turns in `02_validation/two_person_conversation_with_background.md` in the same order; with speaker identification enabled, two consistent speaker labels are shown; background audio does not become invented speech.
 
 ### Case: supported file import
 
