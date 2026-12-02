@@ -54,7 +54,8 @@ When a change crosses ownership areas, the owner of the affected area leads the 
 ### Processing options
 
 - **Speaker identification:** On or Off. When On, group transcript text by detected speaker and use neutral default labels such as “Speaker A” and “Speaker B.” Explain that speaker assignments are inferred and may be wrong. After transcription, let users optionally assign or edit display names for detected speakers; names are user-provided and must not be inferred or verified by the app.
-- **Transcription model:** Offer only models that are installed and usable on the current computer. Show the model name and a short quality/speed description. If no model is available, explain how to install or select one rather than failing silently.
+- **Transcription model:** Use Faster-Whisper `small.en` for English transcription and segment timestamps. Offer it only when installed and usable, and show its name and a short quality/speed description. If it is unavailable, explain how to install it rather than failing silently.
+- **Speaker diarization:** When speaker identification is enabled, use the local pyannote `speaker-diarization-community-1` pipeline to estimate speaker turns. Combine diarization turns with transcription timestamps; do not infer or verify real-world identities.
 - **Summarize:** On or Off. When On, produce a concise summary after transcription and show it separately from the transcript.
 - **Retouch/revise:** Off, Light, or Standard. Retouching may fix punctuation, capitalization, and obvious disfluencies, but must not add facts, remove meaningful content, or replace the original transcript. The original transcript remains recoverable.
 - **Manual text input:** Provide an optional context or correction field. Clearly distinguish user-entered text from machine-generated transcript text.
@@ -172,7 +173,9 @@ Run these cases on every implementation change. Record the result and any defect
 
 ## Platform and structure
 
-The deliverable is a standalone desktop app for Windows and macOS. Keep the numbered project folders for documentation and supporting material. When implementation begins, place application source, packaging configuration, tests, and generated builds in the structure described in [00_planning/README.md](./00_planning/README.md). Runtime assets must resolve from the installed application's bundled-resource path rather than the current working directory.
+The deliverable is a standalone desktop app for Windows and macOS. Core transcription and diarization run locally; media is not sent to an external service. Model files must be available locally and load from the installed application's bundled-resource or configured application-data path without requiring a Hugging Face token at runtime. If a required model is missing or unusable, explain the problem and how to restore the model files. Keep model checkpoints and authentication tokens out of source control. Before redistributing checkpoints in an installer, review their current licenses and include required attribution.
+
+Keep the numbered project folders for documentation and supporting material. When implementation begins, place application source, packaging configuration, tests, and generated builds in the structure described in [00_planning/README.md](./00_planning/README.md). Runtime assets must resolve from the installed application's bundled-resource path rather than the current working directory.
 
 ### Screens
 
