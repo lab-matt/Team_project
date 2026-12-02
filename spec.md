@@ -150,3 +150,10 @@ Run these cases on every implementation change. Record the result and any defect
 ## Platform and structure
 
 The deliverable is a standalone desktop app for Windows and macOS. Keep the numbered project folders for documentation and supporting material. When implementation begins, place application source, packaging configuration, tests, and generated builds in the structure described in [00_planning/README.md](./00_planning/README.md). Runtime assets must resolve from the installed application's bundled-resource path rather than the current working directory.
+
+### Screens
+
+- Show a logo and recording controls near the center of the page.
+- Place file upload with the central recording controls.
+- Put color theme selection in the upper-right corner.
+- Place the spider web behind the inputs, with the spider count increasing with voice volume.
