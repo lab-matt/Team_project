@@ -75,7 +75,7 @@ The app should show recent local results in a history panel. History entries sho
 - Keep past transcriptions and summaries in a panel on the left, recording near the center, file upload directly below recording, and theme selection in the upper-right.
 - Place the spider-web visual behind the central actions without obscuring controls or text, and adapt the layout to the available viewport.
 - During recording, animate the web in response to microphone volume and let spiders appear to collect the voice. The animation is decorative and must not be required for recording or processing.
-- Provide at least a light and dark theme. Theme changes must not alter transcript content.
+- Provide at least a light and dark theme. Theme changes must not alter transcript content. Also provide a forest green and light creme theme. In addition, provide a black and dark purple theme.
 - Provide a reduced-motion option or honor the operating system's reduced-motion preference.
 - Use text labels and keyboard-focus states for every primary action; color alone must not communicate an error or status.
 - Display processing status and errors in text that can be read by assistive technology.
