@@ -18,3 +18,9 @@ Put hand calculations and test cases in this folder.
 - `man_woman.wav` from the Git revision completed with two labels in about 49 seconds under the sandbox and produced ordered, timestamped SRT cues with both labels. The working tree copy of that audio was an iCloud placeholder.
 - WAV, MP3, M4A, MP4, and MOV each returned a transcript and the correct filename at the service level. Unsupported, empty, and corrupt inputs were rejected. The corrupt input still surfaced PyAV's raw error.
 - Recording permission recovery, summarization and export, cancellation and history, and SRT storage with speaker renaming and editing require app features still pending. The desktop run exercised the speaker toggle and transcript display. Keyboard, screen reader, narrow window, theme, and reduced motion checks remain pending.
+
+## Recording control implementation
+
+- The specification already required recording and equal visibility for recording and file import; the initial UI had only the file-import control.
+- Added a visible Record/Stop control, elapsed seconds, local mono WAV capture, and recovery text for missing microphones, denied permissions, or a missing recording dependency. File import remains available after recording errors.
+- Python compilation and source import checks passed with the configured interpreter. Full desktop and microphone validation remains pending because the configured system Python lacks CustomTkinter and this environment has no verified microphone device.

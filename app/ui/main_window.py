@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import queue
+import tempfile
 import threading
+import time
 import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog
@@ -15,6 +17,7 @@ from app.services.transcription import (
     DEFAULT_WHISPER_MODEL,
     SUPPORTED_EXTENSIONS,
     TranscriptionResult,
+    record_microphone,
     transcribe_file,
 )
 
@@ -30,6 +33,9 @@ class TranscriptionWindow(ctk.CTk):
         self._events: queue.Queue[tuple[str, object]] = queue.Queue()
         self._source: Path | None = None
         self._is_processing = False
+        self._is_recording = False
+        self._record_stop = threading.Event()
+        self._record_started_at = 0.0
         self._has_transcript = False
         self._whisper_available = DEFAULT_WHISPER_MODEL.is_dir()
         self._speaker_var = tk.BooleanVar(
@@ -63,10 +69,32 @@ class TranscriptionWindow(ctk.CTk):
         body = ctk.CTkFrame(self, fg_color="transparent")
         body.grid(row=1, column=0, sticky="nsew", padx=28, pady=24)
         body.grid_columnconfigure(0, weight=1)
-        body.grid_rowconfigure(2, weight=1)
+        body.grid_rowconfigure(3, weight=1)
+
+        record_panel = ctk.CTkFrame(body)
+        record_panel.grid(row=0, column=0, sticky="ew", pady=(0, 16))
+        record_panel.grid_columnconfigure(0, weight=1)
+        ctk.CTkLabel(
+            record_panel,
+            text="Record from microphone",
+            font=ctk.CTkFont(size=20, weight="bold"),
+        ).grid(row=0, column=0, padx=20, pady=(18, 4), sticky="w")
+        self._record_status = ctk.CTkLabel(
+            record_panel,
+            text="Recording is saved locally as a WAV before transcription.",
+            anchor="w",
+        )
+        self._record_status.grid(row=1, column=0, padx=20, pady=(0, 12), sticky="w")
+        self._record_button = ctk.CTkButton(
+            record_panel,
+            text="Record",
+            command=self._toggle_recording,
+            width=150,
+        )
+        self._record_button.grid(row=0, column=1, rowspan=2, padx=20, pady=16)
 
         import_panel = ctk.CTkFrame(body)
-        import_panel.grid(row=0, column=0, sticky="ew", pady=(0, 16))
+        import_panel.grid(row=1, column=0, sticky="ew", pady=(0, 16))
         import_panel.grid_columnconfigure(0, weight=1)
         ctk.CTkLabel(
             import_panel,
@@ -92,10 +120,10 @@ class TranscriptionWindow(ctk.CTk):
             anchor="w",
             wraplength=850,
         )
-        self._source_label.grid(row=1, column=0, sticky="ew", pady=(0, 8))
+        self._source_label.grid(row=2, column=0, sticky="ew", pady=(0, 8))
 
         result_panel = ctk.CTkFrame(body)
-        result_panel.grid(row=2, column=0, sticky="nsew")
+        result_panel.grid(row=3, column=0, sticky="nsew")
         result_panel.grid_columnconfigure(0, weight=1)
         result_panel.grid_rowconfigure(2, weight=1)
 
@@ -145,7 +173,7 @@ class TranscriptionWindow(ctk.CTk):
         self._transcript.configure(state="disabled")
 
         footer = ctk.CTkFrame(body, fg_color="transparent")
-        footer.grid(row=3, column=0, sticky="ew", pady=(14, 0))
+        footer.grid(row=4, column=0, sticky="ew", pady=(14, 0))
         footer.grid_columnconfigure(0, weight=1)
         self._status = ctk.CTkLabel(
             footer,
@@ -188,6 +216,48 @@ class TranscriptionWindow(ctk.CTk):
                 text="Faster-Whisper small.en is missing. Restore the local model files to transcribe."
             )
             self._start_button.configure(state="disabled")
+
+    def _toggle_recording(self) -> None:
+        if self._is_recording:
+            self._record_stop.set()
+            self._record_button.configure(state="disabled")
+            self._record_status.configure(text="Stopping recording…")
+            return
+        if self._is_processing:
+            return
+        self._is_recording = True
+        self._record_stop.clear()
+        self._record_started_at = time.monotonic()
+        self._record_button.configure(text="Stop", fg_color="#a33b3b", hover_color="#822f2f")
+        self._choose_button.configure(state="disabled")
+        self._start_button.configure(state="disabled")
+        self._record_status.configure(text="Recording: 0 seconds")
+        self._status.configure(text="Recording microphone audio locally…")
+        destination = Path(tempfile.gettempdir()) / "local-transcriber-recording.wav"
+        threading.Thread(
+            target=self._run_recording,
+            args=(destination,),
+            name="microphone-recording-worker",
+            daemon=True,
+        ).start()
+        self._update_recording_clock()
+
+    def _run_recording(self, destination: Path) -> None:
+        try:
+            source = record_microphone(
+                destination,
+                self._record_stop,
+                progress=lambda elapsed: self._events.put(("recording-time", elapsed)),
+            )
+            self._events.put(("recording-finished", source))
+        except Exception as error:
+            self._events.put(("recording-error", str(error)))
+
+    def _update_recording_clock(self) -> None:
+        if self._is_recording:
+            elapsed = int(time.monotonic() - self._record_started_at)
+            self._record_status.configure(text=f"Recording: {elapsed} seconds")
+            self.after(250, self._update_recording_clock)
 
     def _start_transcription(self) -> None:
         if self._source is None or self._is_processing:
@@ -237,6 +307,23 @@ class TranscriptionWindow(ctk.CTk):
                 else:
                     self._status.configure(text=f"Transcription failed: {payload}")
                 self._set_busy(False)
+            elif event == "recording-time":
+                self._record_status.configure(text=f"Recording: {int(float(payload))} seconds")
+            elif event == "recording-finished":
+                self._is_recording = False
+                self._source = Path(payload)
+                self._source_label.configure(text=f"Selected: {self._source.name}  ·  WAV")
+                self._record_button.configure(text="Record", fg_color=None, hover_color=None, state="normal")
+                self._record_status.configure(text="Recording saved locally. Ready to transcribe.")
+                self._status.configure(text="Ready to transcribe.")
+                self._start_button.configure(state="normal" if self._whisper_available else "disabled")
+                self._choose_button.configure(state="normal")
+            elif event == "recording-error":
+                self._is_recording = False
+                self._record_button.configure(text="Record", fg_color=None, hover_color=None, state="normal")
+                self._choose_button.configure(state="normal")
+                self._record_status.configure(text="Recording unavailable. Import File remains available.")
+                self._status.configure(text=f"Microphone error: {payload}")
         self.after(100, self._drain_events)
 
     @staticmethod

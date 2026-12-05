@@ -14,6 +14,7 @@ dependencies = [
     "torch==2.8.0",
     "torchaudio==2.8.0",
     "av>=12,<16",
+    "sounddevice>=0.5,<1",
 ]
 
 [tool.setuptools.packages.find]

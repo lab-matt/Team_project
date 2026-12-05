@@ -3,9 +3,13 @@
 from __future__ import annotations
 
 import os
+import queue
 import stat
 import sys
 import sysconfig
+import threading
+import time
+import wave
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
@@ -195,6 +199,74 @@ def transcribe_file(
         ]
 
     return TranscriptionResult(source_path, segments, getattr(info, "language", "en"))
+
+
+def record_microphone(
+    destination: str | Path,
+    stop_event: threading.Event,
+    *,
+    progress: Callable[[float], None] | None = None,
+    sample_rate: int = 16_000,
+) -> Path:
+    """Record mono microphone audio to a local WAV until ``stop_event`` is set.
+
+    Importing sounddevice happens only when recording is requested, so file
+    import remains available when the optional recording dependency is absent.
+    PortAudio errors are allowed to reach the UI as human-readable recovery
+    messages (including microphone permission failures).
+    """
+    try:
+        import sounddevice as sd
+    except ImportError as exc:
+        raise RuntimeError(
+            "Microphone recording is unavailable because the sounddevice package is not installed. "
+            "Import a file instead or install the recording dependency."
+        ) from exc
+
+    destination = Path(destination).expanduser().resolve()
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    chunks: queue.Queue[bytes] = queue.Queue()
+
+    def callback(indata: object, frames: int, time_info: object, status: object) -> None:
+        del frames, time_info
+        if status:
+            # The recording remains usable for recoverable PortAudio warnings.
+            pass
+        chunks.put(bytes(indata))
+
+    try:
+        sd.query_devices(kind="input")
+        with sd.RawInputStream(
+            samplerate=sample_rate,
+            blocksize=1_024,
+            channels=1,
+            dtype="int16",
+            callback=callback,
+        ):
+            started = time.monotonic()
+            with wave.open(str(destination), "wb") as output:
+                output.setnchannels(1)
+                output.setsampwidth(2)
+                output.setframerate(sample_rate)
+                while not stop_event.is_set():
+                    try:
+                        output.writeframes(chunks.get(timeout=0.1))
+                    except queue.Empty:
+                        pass
+                    if progress:
+                        progress(time.monotonic() - started)
+                while True:
+                    try:
+                        output.writeframes(chunks.get_nowait())
+                    except queue.Empty:
+                        break
+    except Exception as exc:
+        if destination.exists():
+            destination.unlink(missing_ok=True)
+        raise RuntimeError(
+            "Microphone recording could not start. Check microphone permission and that an input device is connected, then try again."
+        ) from exc
+    return destination
 
 
 def _speaker_for_interval(
