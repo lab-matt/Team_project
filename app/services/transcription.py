@@ -97,6 +97,10 @@ class TranscriptionResult:
         )
 
 
+class ProcessingCancelled(RuntimeError):
+    """Raised when the user cancels a transcription job."""
+
+
 def _validate_source(source: Path) -> Path:
     source = source.expanduser().resolve()
     if source.suffix.lower() not in SUPPORTED_EXTENSIONS:
@@ -114,6 +118,7 @@ def transcribe_file(
     identify_speakers: bool = True,
     progress: Callable[[str], None] | None = None,
     on_transcript: Callable[[TranscriptionResult], None] | None = None,
+    cancel_event: threading.Event | None = None,
     whisper_model_path: str | Path = DEFAULT_WHISPER_MODEL,
     diarization_model_path: str | Path = DEFAULT_DIARIZATION_MODEL,
 ) -> TranscriptionResult:
@@ -131,6 +136,8 @@ def transcribe_file(
         raise FileNotFoundError(f"Faster-Whisper model directory not found: {whisper_path}")
 
     def report(stage: str) -> None:
+        if cancel_event and cancel_event.is_set():
+            raise ProcessingCancelled("Processing cancelled by the user.")
         if progress:
             progress(stage)
 
@@ -147,7 +154,10 @@ def transcribe_file(
         TranscriptSegment(float(item.start), float(item.end), item.text.strip())
         for item in raw_segments
         if item.text.strip()
+        and not (cancel_event and cancel_event.is_set())
     ]
+    if cancel_event and cancel_event.is_set():
+        raise ProcessingCancelled("Processing cancelled by the user.")
     transcript = TranscriptionResult(
         source_path,
         segments,

@@ -43,3 +43,10 @@ Put hand calculations and test cases in this folder.
 - Theme selection is not exposed; the app only sets the system appearance and a blue CustomTkinter theme. Reduced-motion handling is not implemented.
 - The layout has no left history panel or upper-right theme selector. Accessibility labels/status announcements and narrow-window behavior have not been verified.
 - Full UI execution remains unverified in this environment because the configured Python installation lacks CustomTkinter and no microphone device was available for hardware testing.
+
+## Result workflow implementation
+
+- Added local JSON result records with original transcript, current edited transcript, summary, context, options, speaker names, and SRT location.
+- Added summary, Light/Standard retouching, editable transcript, speaker-name entry, context field, automatic SRT save, selectable SRT folder, plain-text export, history reopen/delete, and cancellation controls.
+- Focused result-service smoke validation passed: save, load, edit, SRT update, export, and delete all completed successfully with a synthetic timestamped result.
+- Python compilation, diff checks, and editor diagnostics passed. Full desktop validation remains pending because the configured Python installation lacks CustomTkinter and the local model/microphone environment is not available here.
