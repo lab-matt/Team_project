@@ -24,3 +24,22 @@ Put hand calculations and test cases in this folder.
 - The specification already required recording and equal visibility for recording and file import; the initial UI had only the file-import control.
 - Added a visible Record/Stop control, elapsed seconds, local mono WAV capture, and recovery text for missing microphones, denied permissions, or a missing recording dependency. File import remains available after recording errors.
 - Python compilation and source import checks passed with the configured interpreter. Full desktop and microphone validation remains pending because the configured system Python lacks CustomTkinter and this environment has no verified microphone device.
+
+## UI specification audit excluding spider-web requirements
+
+### Implemented
+
+- File selection supports the five specified extensions and shows the selected filename and type.
+- Recording is visible at startup with Record/Stop controls, elapsed seconds, local WAV capture, and recovery messaging while preserving file import.
+- The Faster-Whisper model name/status, speaker-identification toggle, transcript area, progress stages, early transcript callback, no-speech message, and processing errors are surfaced in the UI.
+- Processing runs in a worker thread, so the main window is not blocked by transcription.
+
+### Partial or missing
+
+- Speaker labels are displayed, but speaker-name assignment/editing is not available.
+- There is no summary toggle or summary result area, no retouch selector, and no user context/correction field.
+- The transcript is read-only; there is no editable current transcript or recoverable original transcript in the UI.
+- There is no cancel-processing control, unsaved-result confirmation, SRT auto-save/storage-folder control, plain-text export, local result record, history panel, reopen flow, or history deletion.
+- Theme selection is not exposed; the app only sets the system appearance and a blue CustomTkinter theme. Reduced-motion handling is not implemented.
+- The layout has no left history panel or upper-right theme selector. Accessibility labels/status announcements and narrow-window behavior have not been verified.
+- Full UI execution remains unverified in this environment because the configured Python installation lacks CustomTkinter and no microphone device was available for hardware testing.
