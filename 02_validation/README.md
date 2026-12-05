@@ -50,3 +50,4 @@ Put hand calculations and test cases in this folder.
 - Added summary, Light/Standard retouching, editable transcript, speaker-name entry, context field, automatic SRT save, selectable SRT folder, plain-text export, history reopen/delete, and cancellation controls.
 - Focused result-service smoke validation passed: save, load, edit, SRT update, export, and delete all completed successfully with a synthetic timestamped result.
 - Python compilation, diff checks, and editor diagnostics passed. Full desktop validation remains pending because the configured Python installation lacks CustomTkinter and the local model/microphone environment is not available here.
+- Named forest-green/light-creme and black/dark-purple choices now apply distinct UI palettes. The current UI has no decorative animation; recording elapsed time remains functional status information.

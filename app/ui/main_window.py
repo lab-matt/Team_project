@@ -142,6 +142,24 @@ class TranscriptionWindow(ctk.CTk):
             ctk.set_appearance_mode("dark")
         else:
             ctk.set_appearance_mode("system")
+        palettes = {
+            "Forest green / Light creme": ("#f5f0df", "#255c45", "#dbe8d5"),
+            "Black / Dark purple": ("#120f18", "#2b2038", "#6f4b8b"),
+        }
+        if value in palettes:
+            background, panel, accent = palettes[value]
+            self._apply_palette(self, background, panel, accent)
+
+    @staticmethod
+    def _apply_palette(widget: tk.Misc, background: str, panel: str, accent: str) -> None:
+        if isinstance(widget, ctk.CTk):
+            widget.configure(fg_color=background)
+        elif isinstance(widget, ctk.CTkFrame):
+            widget.configure(fg_color=panel)
+        elif isinstance(widget, ctk.CTkButton):
+            widget.configure(fg_color=accent, hover_color=panel)
+        for child in widget.winfo_children():
+            TranscriptionWindow._apply_palette(child, background, panel, accent)
 
     def _confirm_new_job(self) -> bool:
         if not self._current_record:
