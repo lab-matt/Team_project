@@ -14,9 +14,20 @@ source .venv/bin/activate
 PIP_USER=false python -m pip install -e .
 ```
 
+On macOS, a checkout in iCloud Drive can leave Python libraries and model files stored remotely. Create the virtual environment in local Application Support storage in that case. For Homebrew Python, also install its matching Tk support:
+
+```bash
+brew install python-tk@3.11
+python3.11 -m venv "$HOME/Library/Application Support/Local Transcriber/venv"
+source "$HOME/Library/Application Support/Local Transcriber/venv/bin/activate"
+PIP_USER=false python -m pip install -e .
+```
+
 If `python3.11` is not installed, install a supported Python version first. Run these commands from the project root so pip can find `pyproject.toml`. `PIP_USER=false` overrides pip configurations that force user-level installs, which are incompatible with virtual environments.
 
 Download the model files using the instructions in [`05_assets/models/README.md`](05_assets/models/README.md). The pyannote pipeline requires accepting its Hugging Face access conditions and authenticating for download; the app loads the downloaded local files and does not need the token at runtime.
+
+For a synced checkout, pass each download command a `--local-dir` under `~/Library/Application Support/Local Transcriber/models` on macOS or `%LOCALAPPDATA%\Local Transcriber\models` on Windows. Keep the model directory names from the download instructions. The app looks there first, then in `05_assets/models`.
 
 To run the sample backend pipeline after setup:
 
@@ -24,11 +35,19 @@ To run the sample backend pipeline after setup:
 python -c 'from app.services.transcription import transcribe_file; print(transcribe_file("02_validation/two_person_conversation_with_background.wav").text)'
 ```
 
+To launch the desktop UI:
+
+```bash
+python -m app
+```
+
+Choose a supported media file, optionally enable speaker identification, and start transcription. Processing runs in a background worker. The transcript appears as soon as speech recognition finishes while optional speaker identification continues; speaker identification is off by default because its model initialization takes longer.
+
 pyannote model access must be accepted and the pipeline downloaded before packaging. The app loads the local pipeline directory and does not need a Hugging Face token at runtime. Keep model license and attribution notices with any distributed build.
 
 ### Current backend validation
 
-The supplied two-speaker background-audio sample runs through both models, but currently fails its diarization expectation: all transcript segments were labeled as one speaker, and an extra short “Cool.” segment was produced. pyannote also emits a torchcodec/FFmpeg warning in this macOS environment, although passing audio in memory lets processing complete. Do not treat this result as passing validation; speaker assignment and the false-positive segment need follow-up.
+The background-audio sample completes with speaker identification in the local macOS setup. The two-speaker case still fails because pyannote assigns a single speaker label to the clip. See the [validation notes](02_validation/README.md) for timings and the transcript reference discrepancy.
 
 Backend use:
 

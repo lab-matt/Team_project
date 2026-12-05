@@ -1,3 +1,20 @@
 # Validation
 
 Put hand calculations and test cases in this folder.
+
+## Desktop UI vertical-slice run
+
+- Python compilation and the CustomTkinter UI module import passed after installing the project's declared UI dependency and Homebrew Tk support for Python 3.11.
+- The new service callback and progress ordering passed a mocked smoke check: a text-only result is published before optional speaker identification, and model loading has its own progress stage.
+- On the supplied audio, the real callback delivered all recognized text within the first run interval (about thirty seconds), before the process moved to `loading speaker model`. The run was then stopped during PyTorch/Lightning imports, so final diarization is still unverified.
+- With speaker identification off, Faster-Whisper returned the six main conversational turns in order plus a short `Cool.` segment. The spec describes six spoken turns, while the locally edited reference transcript includes `Cool.` as a seventh line; resolve this fixture/spec mismatch before treating the case as pass or fail.
+- With speaker identification on, the run reached `identifying speakers`, then was interrupted after several minutes while PyTorch was still importing `torch.distributions`. No diarized result was produced, so speaker-label consistency remains unverified.
+- The desktop process was launched and remained open without a terminal error until manually closed. The visible layout and controls were not inspected. File selection, screen-reader behavior, recording, cancellation, persistence, export, packaging, and the remaining specification cases are still pending implementation or manual validation.
+
+## Diarization startup on macOS
+
+- The original virtual environment and two pyannote files contained iCloud placeholders. The speaker embedding reported about 27 MB but returned zero readable bytes. Copied the cached model files into local Application Support storage and rebuilt the Python environment there. The old environment now reports the placeholders before importing pyannote.
+- The desktop worker finished the background fixture with speaker identification enabled in about 14 seconds. A separate first run after installation took about 66 seconds under the sandbox, with about 2 seconds spent running speaker inference once the pipeline loaded. The fixture still fails the speaker accuracy criterion because every turn receives the same label. It also returns “Cool.”, which is present in the locally edited reference and absent from the six-turn spec.
+- `man_woman.wav` from the Git revision completed with two labels in about 49 seconds under the sandbox and produced ordered, timestamped SRT cues with both labels. The working tree copy of that audio was an iCloud placeholder.
+- WAV, MP3, M4A, MP4, and MOV each returned a transcript and the correct filename at the service level. Unsupported, empty, and corrupt inputs were rejected. The corrupt input still surfaced PyAV's raw error.
+- Recording permission recovery, summarization and export, cancellation and history, and SRT storage with speaker renaming and editing require app features still pending. The desktop run exercised the speaker toggle and transcript display. Keyboard, screen reader, narrow window, theme, and reduced motion checks remain pending.
