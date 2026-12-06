@@ -274,9 +274,18 @@ class TranscriptionWindow(ctk.CTk):
                 self._record_button.configure(text="Record", state="normal")
                 self._choose_button.configure(state="normal")
                 self._transcribe_button.configure(state="normal" if self._whisper_available else "disabled")
-                self._record_status.configure(text="Recording saved locally. Starting transcription…")
+                self._record_status.configure(text="Recording saved locally.")
                 if self._whisper_available:
+                    self._record_status.configure(text="Recording saved locally. Starting transcription…")
                     self._start_transcription()
+                else:
+                    self._status.configure(
+                        text=(
+                            "Recording saved, but transcription is unavailable because the local "
+                            "Faster-Whisper small.en model is missing. Restore the model files, then "
+                            "choose this recording again or record another one."
+                        )
+                    )
             elif event == "model-warmup-error":
                 self._status.configure(text=f"Model warm-up did not complete: {payload}. Transcription will retry after recording.")
             elif event == "recording-error":

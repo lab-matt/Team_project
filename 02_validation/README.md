@@ -59,3 +59,4 @@ Put hand calculations and test cases in this folder.
 - The updated UI launched without a traceback. The configured machine exposed a microphone named `Microphone (Realtek(R) Audio)` with two input channels, and a one-second smoke capture produced a valid mono WAV of about one second.
 - The current checkout does not contain `05_assets/models/faster-whisper-small.en`, so a complete automatic transcript could not be run here; the UI reports the missing model state.
 - Timer behavior was corrected to use one UI clock tied to the actual microphone stream start. Worker progress no longer overwrites it; Stop freezes the display while the recording file finishes closing. A timed microphone smoke test passed and the updated app launched without a traceback.
+- When the Faster-Whisper model is missing, recording completion now explicitly tells the user that the WAV was saved but transcription cannot start, and explains that the model must be restored.
