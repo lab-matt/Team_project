@@ -37,6 +37,8 @@ def _model_directory(name: str) -> Path:
 
 DEFAULT_WHISPER_MODEL = _model_directory("faster-whisper-small.en")
 DEFAULT_DIARIZATION_MODEL = _model_directory("pyannote-speaker-diarization-community-1")
+_WHISPER_MODEL_CACHE: dict[str, object] = {}
+_WHISPER_MODEL_LOCK = threading.Lock()
 
 
 def _check_model_files(model: Path, filenames: tuple[str, ...]) -> None:
@@ -73,6 +75,25 @@ def _check_speaker_dependencies() -> None:
                         "Run the app from a local Python environment outside iCloud Drive. "
                         "See the macOS setup in the project README."
                     )
+
+
+def _load_whisper_model(model_path: Path) -> object:
+    key = str(model_path)
+    with _WHISPER_MODEL_LOCK:
+        if key not in _WHISPER_MODEL_CACHE:
+            from faster_whisper import WhisperModel
+
+            _WHISPER_MODEL_CACHE[key] = WhisperModel(key, device="auto", compute_type="int8")
+        return _WHISPER_MODEL_CACHE[key]
+
+
+def warm_transcription_model(model_path: str | Path = DEFAULT_WHISPER_MODEL) -> None:
+    """Load the local transcription model into the process cache if available."""
+    path = Path(model_path).expanduser().resolve()
+    if not path.is_dir():
+        return
+    _check_model_files(path, ("model.bin", "config.json", "tokenizer.json", "vocabulary.txt"))
+    _load_whisper_model(path)
 
 
 @dataclass(frozen=True)
@@ -143,9 +164,7 @@ def transcribe_file(
 
     report("loading transcription model")
     _check_model_files(whisper_path, ("model.bin", "config.json", "tokenizer.json", "vocabulary.txt"))
-    from faster_whisper import WhisperModel
-
-    model = WhisperModel(str(whisper_path), device="auto", compute_type="int8")
+    model = _load_whisper_model(whisper_path)
     report("transcribing")
     raw_segments, info = model.transcribe(
         str(source_path), language="en", word_timestamps=False, vad_filter=True

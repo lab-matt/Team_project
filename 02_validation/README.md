@@ -51,3 +51,10 @@ Put hand calculations and test cases in this folder.
 - Focused result-service smoke validation passed: save, load, edit, SRT update, export, and delete all completed successfully with a synthetic timestamped result.
 - Python compilation, diff checks, and editor diagnostics passed. Full desktop validation remains pending because the configured Python installation lacks CustomTkinter and the local model/microphone environment is not available here.
 - Named forest-green/light-creme and black/dark-purple choices now apply distinct UI palettes. The current UI has no decorative animation; recording elapsed time remains functional status information.
+
+## Recording-to-transcript responsiveness fix
+
+- The recording completion event previously only selected the WAV and waited for a second Transcribe click. It now starts transcription automatically after the recording file is closed.
+- Faster-Whisper is cached for reuse and begins warming in a background thread when recording starts, reducing model wait time after Stop when local model files are installed.
+- The updated UI launched without a traceback. The configured machine exposed a microphone named `Microphone (Realtek(R) Audio)` with two input channels, and a one-second smoke capture produced a valid mono WAV of about one second.
+- The current checkout does not contain `05_assets/models/faster-whisper-small.en`, so a complete automatic transcript could not be run here; the UI reports the missing model state.

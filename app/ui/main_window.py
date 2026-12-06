@@ -21,6 +21,7 @@ from app.services.transcription import (
     TranscriptionResult,
     record_microphone,
     transcribe_file,
+    warm_transcription_model,
 )
 
 
@@ -198,9 +199,17 @@ class TranscriptionWindow(ctk.CTk):
         self._choose_button.configure(state="disabled")
         self._transcribe_button.configure(state="disabled")
         self._status.configure(text="Recording microphone audio locally…")
+        if self._whisper_available:
+            threading.Thread(target=self._warm_model, name="transcription-model-warmup", daemon=True).start()
         destination = Path(tempfile.gettempdir()) / "local-transcriber-recording.wav"
         threading.Thread(target=self._run_recording, args=(destination,), daemon=True).start()
         self._update_recording_clock()
+
+    def _warm_model(self) -> None:
+        try:
+            warm_transcription_model()
+        except Exception as error:
+            self._events.put(("model-warmup-error", str(error)))
 
     def _run_recording(self, destination: Path) -> None:
         try:
@@ -256,7 +265,11 @@ class TranscriptionWindow(ctk.CTk):
                 self._record_button.configure(text="Record", state="normal")
                 self._choose_button.configure(state="normal")
                 self._transcribe_button.configure(state="normal" if self._whisper_available else "disabled")
-                self._record_status.configure(text="Recording saved locally. Ready to transcribe.")
+                self._record_status.configure(text="Recording saved locally. Starting transcription…")
+                if self._whisper_available:
+                    self._start_transcription()
+            elif event == "model-warmup-error":
+                self._status.configure(text=f"Model warm-up did not complete: {payload}. Transcription will retry after recording.")
             elif event == "recording-error":
                 self._is_recording = False
                 self._record_button.configure(text="Record", state="normal")
