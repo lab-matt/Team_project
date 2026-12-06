@@ -185,6 +185,8 @@ class TranscriptionWindow(ctk.CTk):
     def _toggle_recording(self) -> None:
         if self._is_recording:
             self._record_stop.set()
+            self._is_recording = False
+            self._record_started_at = 0.0
             self._record_button.configure(state="disabled")
             self._record_status.configure(text="Stopping recording…")
             return
@@ -194,10 +196,11 @@ class TranscriptionWindow(ctk.CTk):
             return
         self._is_recording = True
         self._record_stop.clear()
-        self._record_started_at = time.monotonic()
+        self._record_started_at = 0.0
         self._record_button.configure(text="Stop")
         self._choose_button.configure(state="disabled")
         self._transcribe_button.configure(state="disabled")
+        self._record_status.configure(text="Starting microphone…")
         self._status.configure(text="Recording microphone audio locally…")
         if self._whisper_available:
             threading.Thread(target=self._warm_model, name="transcription-model-warmup", daemon=True).start()
@@ -213,15 +216,17 @@ class TranscriptionWindow(ctk.CTk):
 
     def _run_recording(self, destination: Path) -> None:
         try:
-            source = record_microphone(destination, self._record_stop, progress=lambda seconds: self._events.put(("recording-time", seconds)))
+            source = record_microphone(destination, self._record_stop, on_started=lambda: self._events.put(("recording-started", None)))
             self._events.put(("recording-finished", source))
         except Exception as error:
             self._events.put(("recording-error", str(error)))
 
     def _update_recording_clock(self) -> None:
-        if self._is_recording:
-            self._record_status.configure(text=f"Recording: {int(time.monotonic() - self._record_started_at)} seconds")
-            self.after(250, self._update_recording_clock)
+        if self._is_recording and self._record_started_at:
+            elapsed = max(0, int(time.monotonic() - self._record_started_at))
+            minutes, seconds = divmod(elapsed, 60)
+            self._record_status.configure(text=f"Recording: {minutes:02}:{seconds:02}")
+            self.after(100, self._update_recording_clock)
 
     def _start_transcription(self) -> None:
         if self._source is None or self._is_processing:
@@ -256,10 +261,14 @@ class TranscriptionWindow(ctk.CTk):
                 break
             if event == "stage":
                 self._status.configure(text=self._stage_text(str(payload)))
-            elif event == "recording-time":
-                self._record_status.configure(text=f"Recording: {int(float(payload))} seconds")
+            elif event == "recording-started":
+                if self._is_recording and not self._record_stop.is_set():
+                    self._record_started_at = time.monotonic()
+                    self._record_status.configure(text="Recording: 00:00")
+                    self._update_recording_clock()
             elif event == "recording-finished":
                 self._is_recording = False
+                self._record_started_at = 0.0
                 self._source = Path(payload)
                 self._source_label.configure(text=f"Selected: {self._source.name} · WAV")
                 self._record_button.configure(text="Record", state="normal")
@@ -272,6 +281,7 @@ class TranscriptionWindow(ctk.CTk):
                 self._status.configure(text=f"Model warm-up did not complete: {payload}. Transcription will retry after recording.")
             elif event == "recording-error":
                 self._is_recording = False
+                self._record_started_at = 0.0
                 self._record_button.configure(text="Record", state="normal")
                 self._choose_button.configure(state="normal")
                 self._record_status.configure(text="Recording unavailable. Import File remains available.")

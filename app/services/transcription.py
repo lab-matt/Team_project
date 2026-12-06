@@ -235,6 +235,7 @@ def record_microphone(
     stop_event: threading.Event,
     *,
     progress: Callable[[float], None] | None = None,
+    on_started: Callable[[], None] | None = None,
     sample_rate: int = 16_000,
 ) -> Path:
     """Record mono microphone audio to a local WAV until ``stop_event`` is set.
@@ -272,6 +273,8 @@ def record_microphone(
             dtype="int16",
             callback=callback,
         ):
+            if on_started:
+                on_started()
             started = time.monotonic()
             with wave.open(str(destination), "wb") as output:
                 output.setnchannels(1)
