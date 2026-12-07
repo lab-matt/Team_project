@@ -155,7 +155,7 @@ class TranscriptionWindow(ctk.CTk):
         self._byu_font_family = "Ringside Narrow Bold" if "Ringside Narrow Bold" in available_fonts else "Georgia"
         cougar_logo_path = Path(__file__).resolve().parents[1] / "assets" / "byu_cougar_logo.png"
         cougar_logo = Image.open(cougar_logo_path).convert("RGBA")
-        self._byu_cougar_logo_image = ctk.CTkImage(light_image=cougar_logo, dark_image=cougar_logo, size=(36, 36))
+        self._byu_cougar_logo_image = ctk.CTkImage(light_image=cougar_logo, dark_image=cougar_logo, size=(66, 66))
         self._build_layout()
         self._set_theme("System")
         self._refresh_history()
@@ -172,11 +172,13 @@ class TranscriptionWindow(ctk.CTk):
         header.grid_columnconfigure(2, weight=1)
         self._byu_branding_bar = ctk.CTkFrame(
             header,
+            height=96,
             fg_color="transparent",
         )
-        self._byu_branding_bar.grid(row=1, column=1, rowspan=2, padx=24)
+        self._byu_branding_bar.grid(row=0, column=0, columnspan=3, padx=24, pady=(8, 2), sticky="ew")
+        self._byu_branding_bar.grid_propagate(False)
         byu_header_text = "BRIGHAM YOUNG UNIVERSITY"
-        byu_header_font = ctk.CTkFont(family=self._byu_font_family, size=16, weight="bold")
+        byu_header_font = ctk.CTkFont(family=self._byu_font_family, size=26, weight="bold")
         self._byu_header_name = ctk.CTkLabel(
             self._byu_branding_bar,
             text=byu_header_text,
@@ -186,11 +188,11 @@ class TranscriptionWindow(ctk.CTk):
             fg_color="transparent",
         )
         self._byu_header_name._is_byu_header_branding = True
-        self._byu_header_name.grid(row=0, column=0, padx=(0, 8))
+        self._byu_header_name.place(relx=0.5, rely=0.5, anchor="center")
         self._byu_logo_frame = ctk.CTkFrame(
             self._byu_branding_bar,
-            width=46,
-            height=46,
+            width=80,
+            height=80,
             corner_radius=16,
             border_width=3,
             border_color="#c7a35a",
@@ -206,7 +208,7 @@ class TranscriptionWindow(ctk.CTk):
         )
         self._byu_header_logo._is_decorative_branding = True
         self._byu_header_logo.place(relx=0.5, rely=0.5, anchor="center")
-        self._byu_logo_frame.grid(row=0, column=1)
+        self._byu_logo_frame.place(relx=0.97, rely=0.5, anchor="e")
         ctk.CTkLabel(
             header,
             text="LOCAL TRANSCRIBER",

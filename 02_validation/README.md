@@ -181,3 +181,7 @@ Put hand calculations and test cases in this folder.
 ## Speaker edits in the timeline
 
 - A macOS desktop check with a temporary result verified that edits appeared immediately in the transcript and timeline, the name saved to SRT, and the name and color reappeared when reopening history. Compilation and diff checks passed. The full end-to-end suite was not rerun.
+
+## Restored right-corner logo layout
+
+- Restored the centered BYU name with the Cougar image in the upper-right corner, kept Local Transcriber information in the left corner, and slightly increased the BYU text and logo sizes. Compilation and refreshed desktop launch passed.
