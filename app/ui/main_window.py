@@ -207,6 +207,17 @@ class TranscriptionWindow(ctk.CTk):
         self._byu_header_logo._is_decorative_branding = True
         self._byu_header_logo.place(relx=0.5, rely=0.5, anchor="center")
         self._byu_logo_frame.grid(row=0, column=1)
+        ctk.CTkLabel(
+            header,
+            text="LOCAL TRANSCRIBER",
+            anchor="w",
+            font=ctk.CTkFont(size=19, weight="bold"),
+        ).grid(row=1, column=0, padx=24, pady=(0, 2), sticky="w")
+        ctk.CTkLabel(
+            header,
+            text="Audio and video stay on this device.",
+            anchor="w",
+        ).grid(row=2, column=0, padx=24, pady=(0, 14), sticky="w")
         self._theme_selector = ctk.CTkComboBox(
             header,
             values=list(THEME_PALETTES),

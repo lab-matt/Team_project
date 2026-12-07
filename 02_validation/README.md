@@ -173,3 +173,7 @@ Put hand calculations and test cases in this folder.
 ## Header alignment update
 
 - Vertically centered the BYU university name with the Cougar logo and centered the Local Transcriber title/subtitle within the left header area. Compilation and refreshed desktop launch passed.
+
+## Side-by-side header spacing update
+
+- Restored the Local Transcriber title and subtitle in the left header corner, kept the BYU name and Cougar tile beside them, and added horizontal spacing so the blocks are not stacked. Compilation and refreshed desktop launch passed.
