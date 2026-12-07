@@ -98,3 +98,8 @@ Put hand calculations and test cases in this folder.
 
 - The first decorative logo placement was correctly hidden behind opaque content panels. Added a normal-opacity BYU logo and `Brigham Young University` header branding so the university name is visible whenever the BYU theme is selected.
 - Python compilation, asset validation, diff validation, and a refreshed desktop launch passed.
+
+## BYU header typography update
+
+- The university name now appears to the left of the Y logo in the header, matching the requested lockup direction.
+- The header uses `Ringside Narrow Bold` when installed and falls back to Georgia, with BYU navy accent text. Compilation and refreshed desktop launch passed.

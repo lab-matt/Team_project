@@ -8,7 +8,7 @@ import threading
 import time
 import tkinter as tk
 from pathlib import Path
-from tkinter import filedialog, messagebox
+from tkinter import filedialog, font as tkfont, messagebox
 
 import customtkinter as ctk
 from PIL import Image
@@ -131,6 +131,8 @@ class TranscriptionWindow(ctk.CTk):
         self._summary_var = tk.BooleanVar(master=self, value=False)
         ctk.set_appearance_mode("system")
         ctk.set_default_color_theme("blue")
+        available_fonts = set(tkfont.families(self))
+        self._byu_font_family = "Ringside Narrow Bold" if "Ringside Narrow Bold" in available_fonts else "Georgia"
         logo_path = Path(__file__).resolve().parents[1] / "assets" / "byu_logo.png"
         logo = Image.open(logo_path).convert("RGBA")
         self._byu_header_logo_image = ctk.CTkImage(light_image=logo, dark_image=logo, size=(92, 60))
@@ -163,10 +165,13 @@ class TranscriptionWindow(ctk.CTk):
             header,
             text="Brigham Young University",
             image=self._byu_header_logo_image,
-            compound="left",
-            font=ctk.CTkFont(size=13, weight="bold"),
+            compound="right",
+            anchor="e",
+            justify="right",
+            font=ctk.CTkFont(family=self._byu_font_family, size=15, weight="bold"),
             fg_color="transparent",
         )
+        self._byu_header_logo._is_byu_header_branding = True
         self._byu_header_logo.grid(row=0, column=1, rowspan=2, padx=(8, 14), pady=10, sticky="e")
         self._theme_selector = ctk.CTkComboBox(
             header,
@@ -303,7 +308,8 @@ class TranscriptionWindow(ctk.CTk):
                 button_hover_color=palette["accent_hover"],
             )
         elif isinstance(widget, ctk.CTkLabel):
-            widget.configure(text_color=palette["text"])
+            text_color = palette["accent"] if getattr(widget, "_is_byu_header_branding", False) else palette["text"]
+            widget.configure(text_color=text_color)
         for child in widget.winfo_children():
             TranscriptionWindow._apply_palette(child, palette)
 
