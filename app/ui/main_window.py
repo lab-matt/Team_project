@@ -157,12 +157,26 @@ class TranscriptionWindow(ctk.CTk):
         )
         self._byu_branding_bar.grid(row=0, column=0, columnspan=3, padx=24, pady=(8, 2), sticky="ew")
         self._byu_branding_bar.grid_propagate(False)
+        byu_header_text = "BRIGHAM YOUNG UNIVERSITY"
+        byu_header_font = ctk.CTkFont(family=self._byu_font_family, size=35, weight="bold")
+        self._byu_header_outlines = []
+        for offset_x, offset_y in ((-2, -2), (0, -2), (2, -2), (-2, 0), (2, 0), (-2, 2), (0, 2), (2, 2)):
+            outline = ctk.CTkLabel(
+                self._byu_branding_bar,
+                text=byu_header_text,
+                font=byu_header_font,
+                text_color="#000000",
+                fg_color="transparent",
+            )
+            outline._is_byu_text_outline = True
+            outline.place(relx=0.5, rely=0.5, x=offset_x, y=offset_y, anchor="center")
+            self._byu_header_outlines.append(outline)
         self._byu_header_name = ctk.CTkLabel(
             self._byu_branding_bar,
-            text="Brigham Young University",
+            text=byu_header_text,
             anchor="center",
             justify="center",
-            font=ctk.CTkFont(family=self._byu_font_family, size=35, weight="bold"),
+            font=byu_header_font,
             fg_color="transparent",
         )
         self._byu_header_name._is_byu_header_branding = True
@@ -322,7 +336,12 @@ class TranscriptionWindow(ctk.CTk):
                 button_hover_color=palette["accent_hover"],
             )
         elif isinstance(widget, ctk.CTkLabel):
-            text_color = palette["accent"] if getattr(widget, "_is_byu_header_branding", False) else palette["text"]
+            if getattr(widget, "_is_byu_text_outline", False):
+                text_color = "#000000"
+            elif getattr(widget, "_is_byu_header_branding", False):
+                text_color = palette["accent"]
+            else:
+                text_color = palette["text"]
             widget.configure(text_color=text_color)
         for child in widget.winfo_children():
             TranscriptionWindow._apply_palette(child, palette)
