@@ -7,7 +7,7 @@ Put hand calculations and test cases in this folder.
 - Python compilation and the CustomTkinter UI module import passed after installing the project's declared UI dependency and Homebrew Tk support for Python 3.11.
 - The new service callback and progress ordering passed a mocked smoke check: a text-only result is published before optional speaker identification, and model loading has its own progress stage.
 - On the supplied audio, the real callback delivered all recognized text within the first run interval (about thirty seconds), before the process moved to `loading speaker model`. The run was then stopped during PyTorch/Lightning imports, so final diarization is still unverified.
-- With speaker identification off, Faster-Whisper returned the six main conversational turns in order plus a short `Cool.` segment. The spec describes six spoken turns, while the locally edited reference transcript includes `Cool.` as a seventh line; resolve this fixture/spec mismatch before treating the case as pass or fail.
+- The original Faster-Whisper implementation returned the six main conversational turns in order plus a short `Cool.` segment. The spec describes six spoken turns, while the local reference transcript includes `Cool.` as a seventh line; the fixture/spec mismatch remains unresolved.
 - With speaker identification on, the run reached `identifying speakers`, then was interrupted after several minutes while PyTorch was still importing `torch.distributions`. No diarized result was produced, so speaker-label consistency remains unverified.
 - The desktop process was launched and remained open without a terminal error until manually closed. The visible layout and controls were not inspected. File selection, screen-reader behavior, recording, cancellation, persistence, export, packaging, and the remaining specification cases are still pending implementation or manual validation.
 
@@ -31,7 +31,7 @@ Put hand calculations and test cases in this folder.
 
 - File selection supports the five specified extensions and shows the selected filename and type.
 - Recording is visible at startup with Record/Stop controls, elapsed seconds, local WAV capture, and recovery messaging while preserving file import.
-- The Faster-Whisper model name/status, speaker-identification toggle, transcript area, progress stages, early transcript callback, no-speech message, and processing errors are surfaced in the UI.
+- The transcription model name/status, speaker-identification toggle, transcript area, progress stages, early transcript callback, no-speech message, and processing errors are surfaced in the UI.
 - Processing runs in a worker thread, so the main window is not blocked by transcription.
 
 ### Partial or missing
@@ -55,8 +55,24 @@ Put hand calculations and test cases in this folder.
 ## Recording-to-transcript responsiveness fix
 
 - The recording completion event previously only selected the WAV and waited for a second Transcribe click. It now starts transcription automatically after the recording file is closed.
-- Faster-Whisper is cached for reuse and begins warming in a background thread when recording starts, reducing model wait time after Stop when local model files are installed.
+- The transcription model is cached for reuse and begins warming in a background thread when recording starts, reducing model wait time after Stop when local model files are installed.
 - The updated UI launched without a traceback. The configured machine exposed a microphone named `Microphone (Realtek(R) Audio)` with two input channels, and a one-second smoke capture produced a valid mono WAV of about one second.
-- The current checkout does not contain `05_assets/models/faster-whisper-small.en`, so a complete automatic transcript could not be run here; the UI reports the missing model state.
+- The earlier checkout did not contain `05_assets/models/faster-whisper-small.en`, so a complete automatic transcript could not be run at that time; the UI reported the missing model state.
 - Timer behavior was corrected to use one UI clock tied to the actual microphone stream start. Worker progress no longer overwrites it; Stop freezes the display while the recording file finishes closing. A timed microphone smoke test passed and the updated app launched without a traceback.
-- When the Faster-Whisper model is missing, recording completion now explicitly tells the user that the WAV was saved but transcription cannot start, and explains that the model must be restored.
+- When the selected local transcription model is missing, recording completion explicitly tells the user that the WAV was saved but transcription cannot start, and explains how to restore the model.
+
+## Cohere Transcribe 2 Nano backend validation
+
+- Replaced the Faster-Whisper backend with local Cohere Transcribe 2 Nano inference through a pinned Transformers source revision. The model was downloaded to the per-user app model folder and loaded with `local_files_only=True`.
+- Python compilation, UI module import, Transformers model-class import, pyannote import, and `git diff --check` passed.
+- The background-audio fixture transcribed locally into seven timestamped turns in the same order as the reference, including `Cool.`. With speaker identification enabled, all turns still receive one speaker label, so the spec's two-speaker expectation fails. The reference/spec discrepancy on the seventh turn also remains.
+- The separate `man_woman.wav` sample completed with two consistent speaker labels, confirming that the new word-timestamp-to-segment mapping remains compatible with pyannote on that fixture.
+- WAV, MP3, M4A, MP4, and MOV audio inputs each decoded and produced a transcript. The MP4 and MOV validation files contained an audio track only.
+- A generated SRT contained seven ordered cues with start and end timestamps. Unsupported, empty, and corrupt files produced specific readable errors.
+- A three-second silent WAV returned an empty transcript without an alignment crash.
+- Full interactive desktop, recording-permission, history, export, accessibility, Windows, and packaging cases were not rerun in this model-backend change.
+
+## Long-audio transcript reassembly
+
+- A report that transcripts stopped near 31–32 seconds led to a decode-path fix: pass Transformers' `audio_chunk_index` to Cohere's processor decoder so it joins every overlapping audio chunk instead of selecting only the first chunk's text.
+- A 55-second locally generated speech clip now produced transcript segments through 54.96 seconds, with all five repeated dialogue passages present. Word alignment and resulting timestamps span the full clip.

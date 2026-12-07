@@ -2,11 +2,11 @@
 
 ## Local transcription backend
 
-The backend uses Faster-Whisper `small.en` for English transcription and timestamps, with optional pyannote Community-1 speaker diarization. Both process media locally. Model checkpoints are excluded from Git because of their size; download instructions are in [05_assets/models/README.md](05_assets/models/README.md).
+The backend uses the local Cohere Transcribe 2 Nano 450 million-parameter model for English transcription and word-level timestamps, grouped into readable transcript segments, with optional pyannote Community-1 speaker diarization. Both process media locally. Model checkpoints are excluded from Git because of their size; download instructions are in [05_assets/models/README.md](05_assets/models/README.md).
 
 ### Developer setup
 
-Use Python 3.11. From the repository root, create and activate a virtual environment, then install the project dependencies:
+Use Python 3.11 or 3.12. From the repository root, create and activate a virtual environment, then install the project dependencies:
 
 ```bash
 python3.11 -m venv .venv
@@ -25,7 +25,7 @@ PIP_USER=false python -m pip install -e .
 
 If `python3.11` is not installed, install a supported Python version first. Run these commands from the project root so pip can find `pyproject.toml`. `PIP_USER=false` overrides pip configurations that force user-level installs, which are incompatible with virtual environments.
 
-Download the model files using the instructions in [`05_assets/models/README.md`](05_assets/models/README.md). The pyannote pipeline requires accepting its Hugging Face access conditions and authenticating for download; the app loads the downloaded local files and does not need the token at runtime.
+Download the model files using the instructions in [`05_assets/models/README.md`](05_assets/models/README.md). The Cohere model is public open-weight. The pyannote pipeline requires accepting its Hugging Face access conditions and authenticating for download; the app loads the downloaded local files and does not need the token at runtime.
 
 For a synced checkout, pass each download command a `--local-dir` under `~/Library/Application Support/Local Transcriber/models` on macOS or `%LOCALAPPDATA%\Local Transcriber\models` on Windows. Keep the model directory names from the download instructions. The app looks there first, then in `05_assets/models`.
 

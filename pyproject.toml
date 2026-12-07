@@ -6,10 +6,12 @@ build-backend = "setuptools.build_meta"
 name = "team-project-transcriber"
 version = "0.1.0"
 description = "Local audio/video transcription with speaker diarization"
-requires-python = ">=3.10,<3.13"
+requires-python = ">=3.11,<3.13"
 dependencies = [
     "customtkinter>=6.0,<7",
-    "faster-whisper==1.1.1",
+    "numpy>=1.26,<3",
+    "transformers[audio] @ git+https://github.com/huggingface/transformers.git@1c5aa9c04e8123fb20d57a86d55d9c2d01d5ff49",
+    "accelerate>=1.10,<2",
     "pyannote.audio==4.0.3",
     "torch==2.8.0",
     "torchaudio==2.8.0",

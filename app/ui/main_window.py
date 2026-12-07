@@ -15,11 +15,12 @@ import customtkinter as ctk
 from app.services.results import ResultRecord, delete_result, export_text, load_results, persist_result, save_result
 from app.services.transcription import (
     DEFAULT_DIARIZATION_MODEL,
-    DEFAULT_WHISPER_MODEL,
+    DEFAULT_TRANSCRIPTION_MODEL,
     SUPPORTED_EXTENSIONS,
     ProcessingCancelled,
     TranscriptionResult,
     record_microphone,
+    transcription_model_available,
     transcribe_file,
     warm_transcription_model,
 )
@@ -42,7 +43,7 @@ class TranscriptionWindow(ctk.CTk):
         self._record_stop = threading.Event()
         self._cancel_event = threading.Event()
         self._record_started_at = 0.0
-        self._whisper_available = DEFAULT_WHISPER_MODEL.is_dir()
+        self._transcription_model_available = transcription_model_available()
         self._speaker_var = tk.BooleanVar(master=self, value=False)
         self._summary_var = tk.BooleanVar(master=self, value=False)
         ctk.set_appearance_mode("system")
@@ -87,10 +88,18 @@ class TranscriptionWindow(ctk.CTk):
         ctk.CTkLabel(actions, text="Start a job", font=ctk.CTkFont(size=19, weight="bold")).grid(row=0, column=0, padx=16, pady=(14, 2), sticky="w")
         self._record_status = ctk.CTkLabel(actions, text="Recording is saved locally as a WAV.", anchor="w")
         self._record_status.grid(row=1, column=0, padx=16, pady=(0, 10), sticky="w")
+        model_note = (
+            "Cohere Transcribe 2 Nano · compact, fast local model with word-level timestamps"
+            if self._transcription_model_available
+            else "Cohere Transcribe 2 Nano is missing. See 05_assets/models/README.md to install it."
+        )
+        ctk.CTkLabel(actions, text=model_note, anchor="w").grid(
+            row=2, column=0, padx=16, pady=(0, 10), sticky="w"
+        )
         self._record_button = ctk.CTkButton(actions, text="Record", command=self._toggle_recording, width=130)
-        self._record_button.grid(row=0, column=1, rowspan=2, padx=14, pady=14)
+        self._record_button.grid(row=0, column=1, rowspan=3, padx=14, pady=14)
         self._choose_button = ctk.CTkButton(actions, text="Import File", command=self._choose_file, width=130)
-        self._choose_button.grid(row=0, column=2, rowspan=2, padx=(0, 14), pady=14)
+        self._choose_button.grid(row=0, column=2, rowspan=3, padx=(0, 14), pady=14)
         self._source_label = ctk.CTkLabel(body, text="No source selected", anchor="w", wraplength=780)
         self._source_label.grid(row=1, column=0, sticky="ew", pady=(0, 8))
 
@@ -179,8 +188,8 @@ class TranscriptionWindow(ctk.CTk):
             return
         self._source = Path(filename)
         self._source_label.configure(text=f"Selected: {self._source.name} · {self._source.suffix[1:].upper()}")
-        self._status.configure(text="Ready to transcribe." if self._whisper_available else "Model files are missing.")
-        self._transcribe_button.configure(state="normal" if self._whisper_available else "disabled")
+        self._status.configure(text="Ready to transcribe with Cohere Transcribe 2 Nano." if self._transcription_model_available else "Cohere Transcribe 2 Nano model files are missing. See 05_assets/models/README.md to restore them.")
+        self._transcribe_button.configure(state="normal" if self._transcription_model_available else "disabled")
 
     def _toggle_recording(self) -> None:
         if self._is_recording:
@@ -202,7 +211,7 @@ class TranscriptionWindow(ctk.CTk):
         self._transcribe_button.configure(state="disabled")
         self._record_status.configure(text="Starting microphone…")
         self._status.configure(text="Recording microphone audio locally…")
-        if self._whisper_available:
+        if self._transcription_model_available:
             threading.Thread(target=self._warm_model, name="transcription-model-warmup", daemon=True).start()
         destination = Path(tempfile.gettempdir()) / "local-transcriber-recording.wav"
         threading.Thread(target=self._run_recording, args=(destination,), daemon=True).start()
@@ -273,16 +282,16 @@ class TranscriptionWindow(ctk.CTk):
                 self._source_label.configure(text=f"Selected: {self._source.name} · WAV")
                 self._record_button.configure(text="Record", state="normal")
                 self._choose_button.configure(state="normal")
-                self._transcribe_button.configure(state="normal" if self._whisper_available else "disabled")
+                self._transcribe_button.configure(state="normal" if self._transcription_model_available else "disabled")
                 self._record_status.configure(text="Recording saved locally.")
-                if self._whisper_available:
+                if self._transcription_model_available:
                     self._record_status.configure(text="Recording saved locally. Starting transcription…")
                     self._start_transcription()
                 else:
                     self._status.configure(
                         text=(
                             "Recording saved, but transcription is unavailable because the local "
-                            "Faster-Whisper small.en model is missing. Restore the model files, then "
+                            "Cohere Transcribe 2 Nano model is missing. Restore the local model files, then "
                             "choose this recording again or record another one."
                         )
                     )
@@ -311,7 +320,7 @@ class TranscriptionWindow(ctk.CTk):
 
     @staticmethod
     def _stage_text(stage: str) -> str:
-        return {"loading transcription model": "Loading transcription model…", "transcribing": "Transcribing locally…", "loading speaker model": "Loading speaker identification model…", "identifying speakers": "Identifying speakers…"}.get(stage, f"Processing: {stage}…")
+        return {"loading transcription model": "Loading Cohere Transcribe 2 Nano locally…", "transcribing": "Transcribing locally with Cohere Transcribe 2 Nano…", "loading speaker model": "Loading speaker identification model…", "identifying speakers": "Identifying speakers…"}.get(stage, f"Processing: {stage}…")
 
     def _show_transcript(self, result: object) -> None:
         if not isinstance(result, TranscriptionResult):
@@ -434,7 +443,7 @@ class TranscriptionWindow(ctk.CTk):
         self._is_processing = busy
         self._choose_button.configure(state="disabled" if busy else "normal")
         self._record_button.configure(state="disabled" if busy else "normal")
-        self._transcribe_button.configure(state="disabled" if busy or self._source is None or not self._whisper_available else "normal")
+        self._transcribe_button.configure(state="disabled" if busy or self._source is None or not self._transcription_model_available else "normal")
         self._cancel_button.configure(state="normal" if busy else "disabled")
 
 
