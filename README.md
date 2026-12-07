@@ -1,5 +1,5 @@
 # Team_project
-
+This app is a local transcription app that transcribes MP3, M4A, and MOV files into a transcript and an SRT file with optional speaker identification using diarization. The app is designed for anyone who has a use for transcription of audio files with some technical ability. Potential users include journalists, writers, distrubuters of audiovisual communications and more.
 ## Local transcription backend
 
 The backend uses the local Cohere Transcribe 2 Nano 450 million-parameter model for English transcription and word-level timestamps, grouped into readable transcript segments, with optional pyannote Community-1 speaker diarization. Both process media locally. Model checkpoints are excluded from Git because of their size; download instructions are in [05_assets/models/README.md](05_assets/models/README.md).
@@ -57,3 +57,11 @@ from app.services.transcription import transcribe_file, write_srt
 result = transcribe_file("recording.wav", identify_speakers=True)
 write_srt(result, "recording.srt")
 ```
+
+# Team contributions:
+Matthew researched the integration of the local AI model extensively, and also the use of pyannote for diarization of the transcript.
+Ben worked on data validation. He updated the UI. He improved the themes and updated the spec.
+Jackson worked on the initial design of the User Interface. He worked on the SRT's role in the spec and the look and feel section.
+#Outside Sources:
+https://www.pyannote.ai
+https://cohere.com/blog/transcribe-2
