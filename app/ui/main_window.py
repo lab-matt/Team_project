@@ -38,6 +38,7 @@ THEME_PALETTES: dict[str, dict[str, str]] = {
         "text": "#17202a",
         "muted": "#4b5563",
         "border": "#c7cdd4",
+        "watermark": "#dfe3e8",
     },
     "Light": {
         "appearance": "light",
@@ -50,6 +51,7 @@ THEME_PALETTES: dict[str, dict[str, str]] = {
         "text": "#17202a",
         "muted": "#4b5563",
         "border": "#c7d0da",
+        "watermark": "#e3e7eb",
     },
     "Dark": {
         "appearance": "dark",
@@ -62,6 +64,7 @@ THEME_PALETTES: dict[str, dict[str, str]] = {
         "text": "#edf3f8",
         "muted": "#b9c5d1",
         "border": "#536271",
+        "watermark": "#2c3540",
     },
     "Forest green / Light creme": {
         "appearance": "light",
@@ -74,6 +77,7 @@ THEME_PALETTES: dict[str, dict[str, str]] = {
         "text": "#1e3329",
         "muted": "#53665a",
         "border": "#b8cbb5",
+        "watermark": "#e7eddc",
     },
     "Black / Dark purple": {
         "appearance": "dark",
@@ -86,6 +90,7 @@ THEME_PALETTES: dict[str, dict[str, str]] = {
         "text": "#f3edf8",
         "muted": "#c7b9d2",
         "border": "#68527a",
+        "watermark": "#2c2338",
     },
     "BYU blue / Silver gray": {
         "appearance": "light",
@@ -98,6 +103,7 @@ THEME_PALETTES: dict[str, dict[str, str]] = {
         "text": "#17212b",
         "muted": "#536170",
         "border": "#b7c1cc",
+        "watermark": "#cbd5df",
     },
 }
 
@@ -124,6 +130,20 @@ class TranscriptionWindow(ctk.CTk):
         self._summary_var = tk.BooleanVar(master=self, value=False)
         ctk.set_appearance_mode("system")
         ctk.set_default_color_theme("blue")
+        self._byu_watermark = ctk.CTkLabel(
+            self,
+            text="Y",
+            font=ctk.CTkFont(size=190, weight="bold"),
+            fg_color="transparent",
+        )
+        self._byu_watermark._is_decorative_branding = True
+        self._byu_wordmark = ctk.CTkLabel(
+            self,
+            text="BYU",
+            font=ctk.CTkFont(size=24, weight="bold"),
+            fg_color="transparent",
+        )
+        self._byu_wordmark._is_decorative_branding = True
         self._build_layout()
         self._set_theme("System")
         self._refresh_history()
@@ -233,6 +253,14 @@ class TranscriptionWindow(ctk.CTk):
         palette = THEME_PALETTES.get(value, THEME_PALETTES["System"])
         ctk.set_appearance_mode(palette["appearance"])
         self._apply_palette(self, palette)
+        if value == "BYU blue / Silver gray":
+            self._byu_watermark.place(relx=0.86, rely=0.67, anchor="center")
+            self._byu_wordmark.place(relx=0.86, rely=0.86, anchor="center")
+            self._byu_watermark.lower()
+            self._byu_wordmark.lower()
+        else:
+            self._byu_watermark.place_forget()
+            self._byu_wordmark.place_forget()
 
     @staticmethod
     def _apply_palette(widget: tk.Misc, palette: dict[str, str]) -> None:
@@ -262,7 +290,8 @@ class TranscriptionWindow(ctk.CTk):
                 button_hover_color=palette["accent_hover"],
             )
         elif isinstance(widget, ctk.CTkLabel):
-            widget.configure(text_color=palette["text"])
+            text_color = palette["watermark"] if getattr(widget, "_is_decorative_branding", False) else palette["text"]
+            widget.configure(text_color=text_color)
         for child in widget.winfo_children():
             TranscriptionWindow._apply_palette(child, palette)
 
