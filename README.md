@@ -63,7 +63,7 @@ Matthew researched the integration of the local AI model and speaker diarization
 Ben worked on data validation. He updated the UI. He improved the themes and updated the spec.
 Jackson worked on the initial design of the User Interface. He worked on the SRT's role in the spec and the look and feel section.
 #Outside Sources:
-https://www.pyannote.ai
+https://github.com/narcotic-sh/senko
 https://cohere.com/blog/transcribe-2
 
 
@@ -77,6 +77,7 @@ In the right panel, choose Import File to select WAV, MP3, M4A, MP4, or MOV medi
 
 When speaker identification is enabled, the app uses local Senko diarization. The transcript appears as editable, timestamped segments alongside playback controls and a seekable timeline. Select a segment or timeline position to seek playback. Use the speaker controls to assign names and colors, then choose Save transcript and speakers to save edits and update the SRT. Choose Export to save a plain-text transcript.
 
-The current interface does not provide controls to create summaries, retouch transcripts, or enter context.
 
 Screenshots: [ScreenShot1.png](./ScreenShot1.png) and [ScreenShot2.png](./ScreenShot2.png).
+
+![alt text](image.png) In this image, the process of transcribing an audio file is shown. A timeline of the audiofile can be seen above the transcription. After the speakers have been identified by the diarization model, the transcripts at each moment in the timeline will be identified, and will be labeled a color. See: ![alt text](image-1.png). The user can replace the labels Speaker A, Speaker B, etc. by clicking on the text and writing in a new name. Select the color button below to change the color of the label. Click Save transcript and speakers to save these labels to the SRT folder that has been selected.
