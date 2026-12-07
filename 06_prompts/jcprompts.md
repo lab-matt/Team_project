@@ -25,4 +25,5 @@
 | 21 | Jackson Cook | How do I run the app? | Confirmed the setup in `README.md`: install dependencies and local model files, then launch the desktop UI with `python -m app`. | Yes |
 | 22 | Jackson Cook | Explain the `SyntaxError: invalid decimal literal` after entering the Hugging Face model download command. | Explained that the shell command was entered at Python's `>>>` prompt, and provided the current Cohere model download command from the latest setup guide. | Yes |
 | 23 | Jackson Cook | Pull the latest changes from GitHub and summarize what my teammates changed since my last session. | Pulled successfully; GitHub had no commits beyond the previous session's `8209e45` commit, so there were no new teammate changes to summarize. | Yes |
+| 24 | Jackson Cook | How can we package the program as a downloadable macOS `.app` while keeping the models as separate manual downloads? | Explained a macOS app-bundle approach that packages Python and dependencies but stores model weights in per-user Application Support; noted the repository now uses Cohere Transcribe rather than Whisper. | Yes |
 
