@@ -33,3 +33,4 @@
 | 29 | Benjamin Parker | Open the app. | Verified the current desktop process and confirmed the Local Transcriber window is already running. | Yes; the app is open. |
 | 30 | Benjamin Parker | Reopen the app. | Closed the existing Local Transcriber process and launched a fresh instance from the configured Python environment. | Yes; the reopened app is running. |
 | 31 | Benjamin Parker | The BYU logo or banner is not visible; implement it in the BYU theme background or header. | Added a visible normal-opacity BYU oval-Y logo with a `BYU THEME` header banner, while retaining the subtle background marks, and relaunched the app. | Yes; validation and refreshed desktop launch passed. |
+| 32 | Benjamin Parker | Remove the `BYU THEME` text and use `Brigham Young University` across the top. | Replaced the BYU header label with `Brigham Young University` and relaunched the app. | Yes; validation and refreshed desktop launch passed. |

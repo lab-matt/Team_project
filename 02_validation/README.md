@@ -96,5 +96,5 @@ Put hand calculations and test cases in this folder.
 
 ## BYU logo visibility correction
 
-- The first decorative logo placement was correctly hidden behind opaque content panels. Added a normal-opacity BYU logo and `BYU THEME` banner in the header so the branding is visible whenever the BYU theme is selected.
+- The first decorative logo placement was correctly hidden behind opaque content panels. Added a normal-opacity BYU logo and `Brigham Young University` header branding so the university name is visible whenever the BYU theme is selected.
 - Python compilation, asset validation, diff validation, and a refreshed desktop launch passed.

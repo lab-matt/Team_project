@@ -161,7 +161,7 @@ class TranscriptionWindow(ctk.CTk):
         ctk.CTkLabel(header, text="Audio and video stay on this device.", anchor="w").grid(row=1, column=0, padx=24, pady=(0, 14), sticky="w")
         self._byu_header_logo = ctk.CTkLabel(
             header,
-            text="BYU THEME",
+            text="Brigham Young University",
             image=self._byu_header_logo_image,
             compound="left",
             font=ctk.CTkFont(size=13, weight="bold"),
