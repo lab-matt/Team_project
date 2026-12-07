@@ -137,6 +137,10 @@ Put hand calculations and test cases in this folder.
 
 - Changed the university name to an all-caps display header and added a black outline effect using layered text labels for stronger BYU-style emphasis. Compilation and refreshed desktop launch passed.
 
+## BYU header text cleanup
+
+- Removed the black outline, increased the university-name display size, and raised the text within the branding bar to align better with the Cougar logo. Compilation and refreshed desktop launch passed.
+
 ## Senko diarization and transcript timeline
 
 - Replaced the pyannote diarization dependency with Senko and connected its raw timestamped speaker turns to Cohere's existing word-timed transcript segments. The transcript timing source remains Cohere.
