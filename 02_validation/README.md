@@ -170,6 +170,14 @@ Put hand calculations and test cases in this folder.
 
 - The merged macOS desktop app showed three complete transcript boxes at the minimum window size in the System and BYU themes. Repeated wheel events worked in both themes, and the audio device stopped and restarted correctly for pause and resume. Compilation and diff checks passed. The full end-to-end suite was not rerun.
 
+## Header alignment update
+
+- Vertically centered the BYU university name with the Cougar logo and centered the Local Transcriber title/subtitle within the left header area. Compilation and refreshed desktop launch passed.
+
+## Side-by-side header spacing update
+
+- Restored the Local Transcriber title and subtitle in the left header corner, kept the BYU name and Cougar tile beside them, and added horizontal spacing so the blocks are not stacked. Compilation and refreshed desktop launch passed.
+
 ## Speaker edits in the timeline
 
 - A macOS desktop check with a temporary result verified that edits appeared immediately in the transcript and timeline, the name saved to SRT, and the name and color reappeared when reopening history. Compilation and diff checks passed. The full end-to-end suite was not rerun.

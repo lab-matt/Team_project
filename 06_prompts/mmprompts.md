@@ -53,4 +53,7 @@
 | 39 | Matthew McCombie | Fix transcript scrolling. | Routed wheel events over editable boxes to the transcript list. | macOS desktop checks passed for scrolling in both directions and editing. |
 | 40 | Matthew McCombie | Transcript scrolling works once and then stops. | Routed scrolling across all transcript row surfaces and adjusted the scroll increment. | Repeated macOS wheel events passed before and after redrawing the transcript. |
 | 45 | Matthew McCombie | Commit and push. | Committed the transcript fixes and integrated the remote Cougar branding in a compact header. | See the integration validation notes. |
+| 43 | Benjamin Parker | Center the Brigham Young University text in the header and center the Local Transcriber text within the left header area. | Vertically centered the BYU name with the Cougar logo and centered the left-side title/subtitle. | Yes; validation and refreshed desktop launch passed. |
+| 44 | Benjamin Parker | Move the Local Transcriber block to the left corner, keep it beside the BYU text, and give the sections space. | Restored the Local Transcriber block in the left header column and kept the BYU branding beside it with added horizontal spacing. | Yes; validation and refreshed desktop launch passed. |
+
 | 46 | Matthew McCombie | Make speaker edits update the timeline. | Previewed names and colors in the timeline and transcript and included speakers found only in timeline turns. | macOS desktop check passed for preview, SRT save, and history reopen. |
