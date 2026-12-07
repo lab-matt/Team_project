@@ -124,3 +124,7 @@ Put hand calculations and test cases in this folder.
 ## BYU Cougar visibility update
 
 - Increased the Cougar watermark opacity while preserving the supplied navy, gold, and white colors so the background mark is clearly visible. Compilation and refreshed desktop launch passed.
+
+## BYU Cougar background removal
+
+- Removed the Cougar background feature and bundled image after it did not provide the desired result. The BYU header logo remains available. Compilation and refreshed desktop launch passed.
