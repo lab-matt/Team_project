@@ -22,4 +22,5 @@
 | 18 | Jackson Cook | Pull and summarize changes my teammates made. | Pulled Benjamin Parker's John Venn validation audio and transcript fixtures and recorded this request. | Yes |
 | 19 | Jackson Cook | Read `spec.md` again without building anything; list ambiguities, missing or inconsistent requirements, and difficult implementation areas, considering Python Whisper. | Reviewed the spec and validation fixtures against the planned Whisper-based pipeline; made no product or implementation changes. | Yes |
 | 20 | Jackson Cook | Pull the latest changes from GitHub and summarize what my teammates changed since my last session. | Pulled Benjamin Parker's UI and recording workflow updates and Matthew McCombie's desktop integration, transcription responsiveness, and prompt-log organization; recorded the request. | Yes |
+| 21 | Jackson Cook | How do I run the app? | Confirmed the setup in `README.md`: install dependencies and local model files, then launch the desktop UI with `python -m app`. | Yes |
 
