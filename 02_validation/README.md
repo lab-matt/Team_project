@@ -107,3 +107,7 @@ Put hand calculations and test cases in this folder.
 ## BYU header sizing and alignment update
 
 - The BYU lockup now occupies a centered top row, with a larger Y logo and larger university-name text for visibility. Compilation and refreshed desktop launch passed.
+
+## BYU header right-alignment update
+
+- Increased the Y logo and university-name text again and right-aligned the lockup within the top header so the logo sits closer to the upper-right corner. Compilation and refreshed desktop launch passed.
