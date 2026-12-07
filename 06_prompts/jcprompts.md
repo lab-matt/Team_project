@@ -35,4 +35,5 @@
 | 31 | Jackson Cook | Create a plan to package the app for Windows and macOS while keeping model downloads separate. | Prepared a platform-specific packaging plan using the current Python app and separate per-user model storage; no application or packaging files were changed. | Yes |
 | 32 | Benjamin Parker | Fix the BYU theme with actual small BYU logos in the background and make the bottom Transcribe buttons brighter and easier to read. | Bundled the actual BYU oval-Y logo, added four subtle logo background elements limited to the BYU theme, strengthened button text contrast including disabled states, and added Pillow/package-data support. | Yes; Python, asset, diff validation, and updated desktop launch passed. |
 | 33 | Benjamin Parker | Open the app. | Verified the current desktop process and confirmed the Local Transcriber window is already running. | Yes; the app is open. |
+| 34 | Benjamin Parker | Reopen the app. | Closed the existing Local Transcriber process and launched a fresh instance from the configured Python environment. | Yes; the reopened app is running. |
 
