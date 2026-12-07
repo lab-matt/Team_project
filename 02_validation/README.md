@@ -120,3 +120,7 @@ Put hand calculations and test cases in this folder.
 
 - Added the supplied BYU Cougar image as a low-opacity, background-removed watermark in the main content area rather than the header.
 - Reduced the header Y logo size and branding-bar height for a lighter layout. Asset validation, compilation, and refreshed desktop launch passed.
+
+## BYU Cougar visibility update
+
+- Increased the Cougar watermark opacity while preserving the supplied navy, gold, and white colors so the background mark is clearly visible. Compilation and refreshed desktop launch passed.

@@ -140,7 +140,7 @@ class TranscriptionWindow(ctk.CTk):
         cougar = Image.open(cougar_path).convert("RGBA")
         background = Image.new("RGB", cougar.size, cougar.convert("RGB").getpixel((0, 0)))
         cougar_mask = ImageChops.difference(cougar.convert("RGB"), background).convert("L")
-        cougar_mask = cougar_mask.point(lambda value: 0 if value < 28 else 20)
+        cougar_mask = cougar_mask.point(lambda value: 0 if value < 28 else 95)
         cougar.putalpha(cougar_mask)
         self._byu_cougar_image = ctk.CTkImage(light_image=cougar, dark_image=cougar, size=(370, 370))
         self._build_layout()
