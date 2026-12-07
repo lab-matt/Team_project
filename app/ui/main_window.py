@@ -26,6 +26,82 @@ from app.services.transcription import (
 )
 
 
+THEME_PALETTES: dict[str, dict[str, str]] = {
+    "System": {
+        "appearance": "system",
+        "background": "#f2f2f2",
+        "panel": "#ffffff",
+        "surface": "#e8e8e8",
+        "input": "#ffffff",
+        "accent": "#2563a6",
+        "accent_hover": "#1d4f82",
+        "text": "#17202a",
+        "muted": "#4b5563",
+        "border": "#c7cdd4",
+    },
+    "Light": {
+        "appearance": "light",
+        "background": "#f7f8fa",
+        "panel": "#ffffff",
+        "surface": "#edf1f5",
+        "input": "#ffffff",
+        "accent": "#336b9f",
+        "accent_hover": "#28557f",
+        "text": "#17202a",
+        "muted": "#4b5563",
+        "border": "#c7d0da",
+    },
+    "Dark": {
+        "appearance": "dark",
+        "background": "#151a21",
+        "panel": "#202832",
+        "surface": "#2a3542",
+        "input": "#1b232d",
+        "accent": "#5d9bd3",
+        "accent_hover": "#78b0df",
+        "text": "#edf3f8",
+        "muted": "#b9c5d1",
+        "border": "#536271",
+    },
+    "Forest green / Light creme": {
+        "appearance": "light",
+        "background": "#f5f0df",
+        "panel": "#fffaf0",
+        "surface": "#e4eddc",
+        "input": "#fffdf7",
+        "accent": "#2f6b50",
+        "accent_hover": "#25553f",
+        "text": "#1e3329",
+        "muted": "#53665a",
+        "border": "#b8cbb5",
+    },
+    "Black / Dark purple": {
+        "appearance": "dark",
+        "background": "#121116",
+        "panel": "#211b2b",
+        "surface": "#30243e",
+        "input": "#18141d",
+        "accent": "#9b72c4",
+        "accent_hover": "#b38ad8",
+        "text": "#f3edf8",
+        "muted": "#c7b9d2",
+        "border": "#68527a",
+    },
+    "BYU blue / Silver gray": {
+        "appearance": "light",
+        "background": "#eef1f4",
+        "panel": "#ffffff",
+        "surface": "#dce2e8",
+        "input": "#ffffff",
+        "accent": "#002e5d",
+        "accent_hover": "#174d7e",
+        "text": "#17212b",
+        "muted": "#536170",
+        "border": "#b7c1cc",
+    },
+}
+
+
 class TranscriptionWindow(ctk.CTk):
     """Local transcription workflow with editable, saved results."""
 
@@ -49,6 +125,7 @@ class TranscriptionWindow(ctk.CTk):
         ctk.set_appearance_mode("system")
         ctk.set_default_color_theme("blue")
         self._build_layout()
+        self._set_theme("System")
         self._refresh_history()
         self.after(100, self._drain_events)
 
@@ -61,14 +138,14 @@ class TranscriptionWindow(ctk.CTk):
         header.grid_columnconfigure(0, weight=1)
         ctk.CTkLabel(header, text="LOCAL TRANSCRIBER", font=ctk.CTkFont(size=19, weight="bold")).grid(row=0, column=0, padx=24, pady=(16, 2), sticky="w")
         ctk.CTkLabel(header, text="Audio and video stay on this device.", anchor="w").grid(row=1, column=0, padx=24, pady=(0, 14), sticky="w")
-        theme = ctk.CTkComboBox(
+        self._theme_selector = ctk.CTkComboBox(
             header,
-            values=["System", "Light", "Dark", "Forest green / Light creme", "Black / Dark purple"],
+            values=list(THEME_PALETTES),
             command=self._set_theme,
-            width=190,
+            width=215,
         )
-        theme.set("System")
-        theme.grid(row=0, column=1, rowspan=2, padx=24, pady=14, sticky="e")
+        self._theme_selector.set("System")
+        self._theme_selector.grid(row=0, column=1, rowspan=2, padx=24, pady=14, sticky="e")
 
         history = ctk.CTkFrame(self)
         history.grid(row=1, column=0, sticky="nsew", padx=(18, 8), pady=18)
@@ -153,30 +230,41 @@ class TranscriptionWindow(ctk.CTk):
             self._speaker_switch.configure(state="disabled")
 
     def _set_theme(self, value: str) -> None:
-        if value in {"Light", "Forest green / Light creme"}:
-            ctk.set_appearance_mode("light")
-        elif value in {"Dark", "Black / Dark purple"}:
-            ctk.set_appearance_mode("dark")
-        else:
-            ctk.set_appearance_mode("system")
-        palettes = {
-            "Forest green / Light creme": ("#f5f0df", "#255c45", "#dbe8d5"),
-            "Black / Dark purple": ("#120f18", "#2b2038", "#6f4b8b"),
-        }
-        if value in palettes:
-            background, panel, accent = palettes[value]
-            self._apply_palette(self, background, panel, accent)
+        palette = THEME_PALETTES.get(value, THEME_PALETTES["System"])
+        ctk.set_appearance_mode(palette["appearance"])
+        self._apply_palette(self, palette)
 
     @staticmethod
-    def _apply_palette(widget: tk.Misc, background: str, panel: str, accent: str) -> None:
+    def _apply_palette(widget: tk.Misc, palette: dict[str, str]) -> None:
         if isinstance(widget, ctk.CTk):
-            widget.configure(fg_color=background)
+            widget.configure(fg_color=palette["background"])
         elif isinstance(widget, ctk.CTkFrame):
-            widget.configure(fg_color=panel)
+            widget.configure(fg_color=palette["panel"])
         elif isinstance(widget, ctk.CTkButton):
-            widget.configure(fg_color=accent, hover_color=panel)
+            widget.configure(
+                fg_color=palette["accent"],
+                hover_color=palette["accent_hover"],
+                text_color="#ffffff",
+                border_color=palette["accent"],
+            )
+        elif isinstance(widget, (ctk.CTkEntry, ctk.CTkTextbox, ctk.CTkComboBox)):
+            widget.configure(
+                fg_color=palette["input"],
+                border_color=palette["border"],
+                text_color=palette["text"],
+            )
+        elif isinstance(widget, ctk.CTkSwitch):
+            widget.configure(
+                text_color=palette["text"],
+                fg_color=palette["surface"],
+                progress_color=palette["accent"],
+                button_color=palette["panel"],
+                button_hover_color=palette["accent_hover"],
+            )
+        elif isinstance(widget, ctk.CTkLabel):
+            widget.configure(text_color=palette["text"])
         for child in widget.winfo_children():
-            TranscriptionWindow._apply_palette(child, background, panel, accent)
+            TranscriptionWindow._apply_palette(child, palette)
 
     def _confirm_new_job(self) -> bool:
         if not self._current_record:

@@ -81,3 +81,9 @@ Put hand calculations and test cases in this folder.
 
 - The result screen now explains that names can be entered in order (for example, `Alice, Bob`) or explicitly (`Speaker A=Alice, Speaker B=Bob`), and the save button states that it applies names.
 - A synthetic two-speaker result verified that saving names updates the visible transcript, local speaker-name mapping, SRT cue text, and plain-text export. History loading repopulates the entry with the saved names.
+
+## Theme palette update
+
+- Python compilation and palette smoke validation passed after replacing the one-way custom-theme styling with complete palettes for System, Light, Dark, Forest green / Light creme, Black / Dark purple, and BYU blue / Silver gray.
+- Switching to Light now reapplies light backgrounds, panels, inputs, borders, labels, switches, and button colors, so a previous dark/custom palette cannot remain stuck on the light theme.
+- The new BYU blue / Silver gray choice uses BYU blue accents with neutral gray surfaces. Interactive desktop, narrow-window, and screen-reader validation remain pending.
