@@ -133,8 +133,10 @@ class TranscriptionWindow(ctk.CTk):
         ctk.set_default_color_theme("blue")
         logo_path = Path(__file__).resolve().parents[1] / "assets" / "byu_logo.png"
         logo = Image.open(logo_path).convert("RGBA")
-        logo.putalpha(38)
-        self._byu_logo_image = ctk.CTkImage(light_image=logo, dark_image=logo, size=(118, 76))
+        self._byu_header_logo_image = ctk.CTkImage(light_image=logo, dark_image=logo, size=(92, 60))
+        faded_logo = logo.copy()
+        faded_logo.putalpha(38)
+        self._byu_logo_image = ctk.CTkImage(light_image=faded_logo, dark_image=faded_logo, size=(118, 76))
         self._byu_logos = []
         for relx, rely in ((0.72, 0.34), (0.91, 0.39), (0.78, 0.76), (0.95, 0.82)):
             watermark = ctk.CTkLabel(self, text="", image=self._byu_logo_image, fg_color="transparent")
@@ -153,8 +155,19 @@ class TranscriptionWindow(ctk.CTk):
         header = ctk.CTkFrame(self, corner_radius=0)
         header.grid(row=0, column=0, columnspan=2, sticky="ew")
         header.grid_columnconfigure(0, weight=1)
+        header.grid_columnconfigure(1, weight=0)
+        header.grid_columnconfigure(2, weight=0)
         ctk.CTkLabel(header, text="LOCAL TRANSCRIBER", font=ctk.CTkFont(size=19, weight="bold")).grid(row=0, column=0, padx=24, pady=(16, 2), sticky="w")
         ctk.CTkLabel(header, text="Audio and video stay on this device.", anchor="w").grid(row=1, column=0, padx=24, pady=(0, 14), sticky="w")
+        self._byu_header_logo = ctk.CTkLabel(
+            header,
+            text="BYU THEME",
+            image=self._byu_header_logo_image,
+            compound="left",
+            font=ctk.CTkFont(size=13, weight="bold"),
+            fg_color="transparent",
+        )
+        self._byu_header_logo.grid(row=0, column=1, rowspan=2, padx=(8, 14), pady=10, sticky="e")
         self._theme_selector = ctk.CTkComboBox(
             header,
             values=list(THEME_PALETTES),
@@ -162,7 +175,7 @@ class TranscriptionWindow(ctk.CTk):
             width=215,
         )
         self._theme_selector.set("System")
-        self._theme_selector.grid(row=0, column=1, rowspan=2, padx=24, pady=14, sticky="e")
+        self._theme_selector.grid(row=0, column=2, rowspan=2, padx=24, pady=14, sticky="e")
 
         history = ctk.CTkFrame(self)
         history.grid(row=1, column=0, sticky="nsew", padx=(18, 8), pady=18)
@@ -252,10 +265,12 @@ class TranscriptionWindow(ctk.CTk):
         ctk.set_appearance_mode(palette["appearance"])
         self._apply_palette(self, palette)
         if value == "BYU blue / Silver gray":
+            self._byu_header_logo.grid()
             for logo in self._byu_logos:
                 logo.place(relx=logo._byu_position[0], rely=logo._byu_position[1], anchor="center")
                 logo.lower()
         else:
+            self._byu_header_logo.grid_remove()
             for logo in self._byu_logos:
                 logo.place_forget()
 

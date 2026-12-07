@@ -93,3 +93,8 @@ Put hand calculations and test cases in this folder.
 - Python compilation, diff validation, and asset validation passed for the bundled BYU oval-Y logo image.
 - The BYU theme now uses four small, low-opacity copies of the actual logo as decorative background elements; other themes hide them.
 - Bottom action buttons use bold, bright text, stronger disabled-state text, and slightly wider controls for readability. Full interactive accessibility and visual validation remain pending.
+
+## BYU logo visibility correction
+
+- The first decorative logo placement was correctly hidden behind opaque content panels. Added a normal-opacity BYU logo and `BYU THEME` banner in the header so the branding is visible whenever the BYU theme is selected.
+- Python compilation, asset validation, diff validation, and a refreshed desktop launch passed.
