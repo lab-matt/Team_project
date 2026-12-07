@@ -41,4 +41,5 @@
 | 37 | Benjamin Parker | Put the university text on the other side of the Y logo and use a more BYU-like text theme. | Moved the university name to the left of the logo, added a Ringside Narrow Bold fallback to Georgia, and applied BYU navy accent styling. | Yes; validation and refreshed desktop launch passed. |
 | 38 | Benjamin Parker | Center the BYU branding at the top and make it bigger and more noticeable. | Gave the BYU lockup its own centered top row and increased both the logo and university-name sizes. | Yes; validation and refreshed desktop launch passed. |
 | 39 | Benjamin Parker | Make the text bigger and move the logo closer to the upper-right corner. | Increased the BYU logo and university-name sizes and right-aligned the lockup in the top header. | Yes; validation and refreshed desktop launch passed. |
+| 40 | Benjamin Parker | Separate the text and logo, center the larger text, and make the header look nice. | Separated the university name and Y logo into independent header elements, centered the larger name, and independently positioned the logo at the upper-right. | Yes; validation and refreshed desktop launch passed. |
 

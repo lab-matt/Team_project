@@ -111,3 +111,7 @@ Put hand calculations and test cases in this folder.
 ## BYU header right-alignment update
 
 - Increased the Y logo and university-name text again and right-aligned the lockup within the top header so the logo sits closer to the upper-right corner. Compilation and refreshed desktop launch passed.
+
+## BYU branding separation update
+
+- Separated the university name and Y logo into independent header elements. The name is centered in a larger display style while the logo remains independently aligned at the upper-right. Compilation and refreshed desktop launch passed.

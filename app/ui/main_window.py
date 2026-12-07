@@ -159,18 +159,31 @@ class TranscriptionWindow(ctk.CTk):
         header.grid_columnconfigure(0, weight=1)
         header.grid_columnconfigure(1, weight=0)
         header.grid_columnconfigure(2, weight=1)
-        self._byu_header_logo = ctk.CTkLabel(
+        self._byu_branding_bar = ctk.CTkFrame(
             header,
-            text="Brigham Young University",
-            image=self._byu_header_logo_image,
-            compound="right",
-            anchor="e",
-            justify="right",
-            font=ctk.CTkFont(family=self._byu_font_family, size=28, weight="bold"),
+            height=140,
             fg_color="transparent",
         )
-        self._byu_header_logo._is_byu_header_branding = True
-        self._byu_header_logo.grid(row=0, column=0, columnspan=3, padx=(24, 32), pady=(12, 6), sticky="e")
+        self._byu_branding_bar.grid(row=0, column=0, columnspan=3, padx=24, pady=(10, 4), sticky="ew")
+        self._byu_branding_bar.grid_propagate(False)
+        self._byu_header_name = ctk.CTkLabel(
+            self._byu_branding_bar,
+            text="Brigham Young University",
+            anchor="center",
+            justify="center",
+            font=ctk.CTkFont(family=self._byu_font_family, size=30, weight="bold"),
+            fg_color="transparent",
+        )
+        self._byu_header_name._is_byu_header_branding = True
+        self._byu_header_name.place(relx=0.5, rely=0.5, anchor="center")
+        self._byu_header_logo = ctk.CTkLabel(
+            self._byu_branding_bar,
+            text="",
+            image=self._byu_header_logo_image,
+            fg_color="transparent",
+        )
+        self._byu_header_logo._is_decorative_branding = True
+        self._byu_header_logo.place(relx=0.97, rely=0.5, anchor="e")
         ctk.CTkLabel(header, text="LOCAL TRANSCRIBER", font=ctk.CTkFont(size=19, weight="bold")).grid(row=1, column=0, padx=24, pady=(0, 2), sticky="w")
         ctk.CTkLabel(header, text="Audio and video stay on this device.", anchor="w").grid(row=2, column=0, padx=24, pady=(0, 14), sticky="w")
         self._theme_selector = ctk.CTkComboBox(
@@ -270,12 +283,12 @@ class TranscriptionWindow(ctk.CTk):
         ctk.set_appearance_mode(palette["appearance"])
         self._apply_palette(self, palette)
         if value == "BYU blue / Silver gray":
-            self._byu_header_logo.grid()
+            self._byu_branding_bar.grid()
             for logo in self._byu_logos:
                 logo.place(relx=logo._byu_position[0], rely=logo._byu_position[1], anchor="center")
                 logo.lower()
         else:
-            self._byu_header_logo.grid_remove()
+            self._byu_branding_bar.grid_remove()
             for logo in self._byu_logos:
                 logo.place_forget()
 
