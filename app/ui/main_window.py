@@ -126,8 +126,15 @@ class TranscriptionWindow(ctk.CTk):
         self._transcript.insert("1.0", "Your transcript will appear here.")
         self._summary_label = ctk.CTkLabel(result, text="Summary will appear here when enabled.", anchor="w", wraplength=780)
         self._summary_label.grid(row=2, column=0, padx=12, pady=(0, 8), sticky="ew")
-        self._speaker_names = ctk.CTkEntry(result, placeholder_text="Speaker names, e.g. Speaker A=Alice, Speaker B=Bob")
-        self._speaker_names.grid(row=3, column=0, padx=12, pady=(0, 8), sticky="ew")
+        ctk.CTkLabel(
+            result,
+            text="Rename speakers in order (for example Alice, Bob), or use Speaker A=Alice:",
+            anchor="w",
+        ).grid(row=3, column=0, padx=12, pady=(0, 4), sticky="w")
+        self._speaker_names = ctk.CTkEntry(
+            result, placeholder_text="Alice, Bob"
+        )
+        self._speaker_names.grid(row=4, column=0, padx=12, pady=(0, 8), sticky="ew")
 
         footer = ctk.CTkFrame(body, fg_color="transparent")
         footer.grid(row=6, column=0, sticky="ew", pady=(10, 0))
@@ -138,7 +145,7 @@ class TranscriptionWindow(ctk.CTk):
         self._transcribe_button.grid(row=0, column=1, padx=4)
         self._cancel_button = ctk.CTkButton(footer, text="Cancel", command=self._cancel_processing, width=90, state="disabled")
         self._cancel_button.grid(row=0, column=2, padx=4)
-        self._save_button = ctk.CTkButton(footer, text="Save edits", command=self._save_edits, width=100, state="disabled")
+        self._save_button = ctk.CTkButton(footer, text="Save edits and names", command=self._save_edits, width=145, state="disabled")
         self._save_button.grid(row=0, column=3, padx=4)
         self._export_button = ctk.CTkButton(footer, text="Export", command=self._export, width=90, state="disabled")
         self._export_button.grid(row=0, column=4, padx=(4, 0))
@@ -346,6 +353,7 @@ class TranscriptionWindow(ctk.CTk):
             return
         try:
             self._current_record = save_result(result, identify_speakers=self._speaker_var.get(), summarize=self._summary_var.get(), retouch=self._retouch.get(), context=self._context.get("1.0", "end").strip())
+            self._populate_speaker_name_fields(self._current_record)
             self._refresh_history()
             self._update_result_controls()
             self._summary_label.configure(text=f"Summary: {self._current_record.summary}" if self._current_record.summary else "Summary is off.")
@@ -355,25 +363,62 @@ class TranscriptionWindow(ctk.CTk):
     def _save_edits(self) -> None:
         if not self._current_record:
             return
-        self._current_record.current_transcript = self._transcript.get("1.0", "end").strip()
+        transcript = self._transcript.get("1.0", "end").strip()
         self._current_record.context = self._context.get("1.0", "end").strip()
         entered_names = self._parse_speaker_names()
         raw_speakers = list(dict.fromkeys(str(item.get("speaker")) for item in self._current_record.segments if item.get("speaker")))
-        self._current_record.speaker_names = {
-            raw: entered_names.get(f"Speaker {chr(ord('A') + index)}", entered_names.get(raw, f"Speaker {chr(ord('A') + index)}"))
-            for index, raw in enumerate(raw_speakers)
-        }
+        display_names: dict[str, str] = {}
+        replacements: dict[str, str] = {}
+        for index, raw in enumerate(raw_speakers):
+            default_label = f"Speaker {chr(ord('A') + index)}"
+            old_label = self._current_record.speaker_names.get(raw, default_label)
+            new_name = entered_names.get(default_label, entered_names.get(raw, default_label)).strip()
+            display_names[raw] = new_name or default_label
+            replacements[old_label] = display_names[raw]
+            replacements[default_label] = display_names[raw]
+            replacements[raw] = display_names[raw]
+        updated_lines: list[str] = []
+        for line in transcript.splitlines():
+            for old_label in sorted(replacements, key=len, reverse=True):
+                prefix = f"{old_label}:"
+                if line.startswith(prefix):
+                    line = f"{replacements[old_label]}:{line[len(prefix):]}"
+                    break
+            updated_lines.append(line)
+        self._current_record.current_transcript = "\n".join(updated_lines)
+        self._current_record.speaker_names = display_names
+        self._set_transcript(self._current_record.current_transcript)
         persist_result(self._current_record)
         self._refresh_history()
         self._status.configure(text="Edits, speaker names, and SRT saved locally.")
 
     def _parse_speaker_names(self) -> dict[str, str]:
         names: dict[str, str] = {}
-        for item in self._speaker_names.get().split(","):
+        items = self._speaker_names.get().replace("\n", ",").split(",")
+        for index, item in enumerate(items):
+            item = item.strip()
+            if not item:
+                continue
             if "=" in item:
                 key, value = item.split("=", 1)
-                names[key.strip()] = value.strip()
+                if key.strip() and value.strip():
+                    names[key.strip()] = value.strip()
+            else:
+                names[f"Speaker {chr(ord('A') + index)}"] = item
         return names
+
+    def _populate_speaker_name_fields(self, record: ResultRecord) -> None:
+        raw_speakers = list(dict.fromkeys(str(item.get("speaker")) for item in record.segments if item.get("speaker")))
+        entries: list[str] = []
+        has_assigned_name = False
+        for index, raw in enumerate(raw_speakers):
+            label = f"Speaker {chr(ord('A') + index)}"
+            saved_name = record.speaker_names.get(raw, label)
+            has_assigned_name = has_assigned_name or saved_name != label
+            entries.append(f"{label}={saved_name}")
+        self._speaker_names.delete(0, "end")
+        if has_assigned_name:
+            self._speaker_names.insert(0, ", ".join(entries))
 
     def _export(self) -> None:
         if not self._current_record:
@@ -416,8 +461,7 @@ class TranscriptionWindow(ctk.CTk):
         self._set_transcript(record.current_transcript)
         self._context.delete("1.0", "end")
         self._context.insert("1.0", record.context)
-        self._speaker_names.delete(0, "end")
-        self._speaker_names.insert(0, ", ".join(f"{key}={value}" for key, value in record.speaker_names.items()))
+        self._populate_speaker_name_fields(record)
         self._summary_label.configure(text=f"Summary: {record.summary}" if record.summary else "Summary is off.")
         self._status.configure(text="Saved result reopened without source media.")
         self._update_result_controls()

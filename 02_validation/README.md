@@ -76,3 +76,8 @@ Put hand calculations and test cases in this folder.
 
 - A report that transcripts stopped near 31–32 seconds led to a decode-path fix: pass Transformers' `audio_chunk_index` to Cohere's processor decoder so it joins every overlapping audio chunk instead of selecting only the first chunk's text.
 - A 55-second locally generated speech clip now produced transcript segments through 54.96 seconds, with all five repeated dialogue passages present. Word alignment and resulting timestamps span the full clip.
+
+## Speaker-name entry
+
+- The result screen now explains that names can be entered in order (for example, `Alice, Bob`) or explicitly (`Speaker A=Alice, Speaker B=Bob`), and the save button states that it applies names.
+- A synthetic two-speaker result verified that saving names updates the visible transcript, local speaker-name mapping, SRT cue text, and plain-text export. History loading repopulates the entry with the saved names.
