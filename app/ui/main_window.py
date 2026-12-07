@@ -133,9 +133,9 @@ class TranscriptionWindow(ctk.CTk):
         ctk.set_default_color_theme("blue")
         available_fonts = set(tkfont.families(self))
         self._byu_font_family = "Ringside Narrow Bold" if "Ringside Narrow Bold" in available_fonts else "Georgia"
-        logo_path = Path(__file__).resolve().parents[1] / "assets" / "byu_logo.png"
-        logo = Image.open(logo_path).convert("RGBA")
-        self._byu_header_logo_image = ctk.CTkImage(light_image=logo, dark_image=logo, size=(128, 83))
+        cougar_logo_path = Path(__file__).resolve().parents[1] / "assets" / "byu_cougar_logo.png"
+        cougar_logo = Image.open(cougar_logo_path).convert("RGBA")
+        self._byu_cougar_logo_image = ctk.CTkImage(light_image=cougar_logo, dark_image=cougar_logo, size=(104, 104))
         self._build_layout()
         self._set_theme("System")
         self._refresh_history()
@@ -152,7 +152,7 @@ class TranscriptionWindow(ctk.CTk):
         header.grid_columnconfigure(2, weight=1)
         self._byu_branding_bar = ctk.CTkFrame(
             header,
-            height=108,
+            height=132,
             fg_color="transparent",
         )
         self._byu_branding_bar.grid(row=0, column=0, columnspan=3, padx=24, pady=(8, 2), sticky="ew")
@@ -162,19 +162,31 @@ class TranscriptionWindow(ctk.CTk):
             text="Brigham Young University",
             anchor="center",
             justify="center",
-            font=ctk.CTkFont(family=self._byu_font_family, size=25, weight="bold"),
+            font=ctk.CTkFont(family=self._byu_font_family, size=35, weight="bold"),
             fg_color="transparent",
         )
         self._byu_header_name._is_byu_header_branding = True
         self._byu_header_name.place(relx=0.5, rely=0.5, anchor="center")
-        self._byu_header_logo = ctk.CTkLabel(
+        self._byu_logo_frame = ctk.CTkFrame(
             self._byu_branding_bar,
+            width=128,
+            height=128,
+            corner_radius=16,
+            border_width=3,
+            border_color="#c7a35a",
+            fg_color="#002e5d",
+        )
+        self._byu_logo_frame._is_byu_logo_frame = True
+        self._byu_logo_frame.grid_propagate(False)
+        self._byu_header_logo = ctk.CTkLabel(
+            self._byu_logo_frame,
             text="",
-            image=self._byu_header_logo_image,
+            image=self._byu_cougar_logo_image,
             fg_color="transparent",
         )
         self._byu_header_logo._is_decorative_branding = True
-        self._byu_header_logo.place(relx=0.97, rely=0.5, anchor="e")
+        self._byu_header_logo.place(relx=0.5, rely=0.5, anchor="center")
+        self._byu_logo_frame.place(relx=0.97, rely=0.5, anchor="e")
         ctk.CTkLabel(header, text="LOCAL TRANSCRIBER", font=ctk.CTkFont(size=19, weight="bold")).grid(row=1, column=0, padx=24, pady=(0, 2), sticky="w")
         ctk.CTkLabel(header, text="Audio and video stay on this device.", anchor="w").grid(row=2, column=0, padx=24, pady=(0, 14), sticky="w")
         self._theme_selector = ctk.CTkComboBox(
@@ -283,7 +295,10 @@ class TranscriptionWindow(ctk.CTk):
         if isinstance(widget, ctk.CTk):
             widget.configure(fg_color=palette["background"])
         elif isinstance(widget, ctk.CTkFrame):
-            widget.configure(fg_color=palette["panel"])
+            if getattr(widget, "_is_byu_logo_frame", False):
+                widget.configure(fg_color=palette["accent"], border_color="#c7a35a")
+            else:
+                widget.configure(fg_color=palette["panel"])
         elif isinstance(widget, ctk.CTkButton):
             widget.configure(
                 fg_color=palette["accent"],

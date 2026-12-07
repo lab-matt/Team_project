@@ -128,3 +128,7 @@ Put hand calculations and test cases in this folder.
 ## BYU Cougar background removal
 
 - Removed the Cougar background feature and bundled image after it did not provide the desired result. The BYU header logo remains available. Compilation and refreshed desktop launch passed.
+
+## BYU Cougar header logo update
+
+- Replaced the old oval-Y header asset with the supplied Cougar image in a navy-and-gold framed tile, and increased the university-name text size. Asset validation, compilation, and refreshed desktop launch passed.
