@@ -105,7 +105,7 @@ THEME_PALETTES: dict[str, dict[str, str]] = {
     },
     "BYU blue / Silver gray": {
         "appearance": "light",
-        "background": "#eef1f4",
+        "background": "#dfe3e8",
         "panel": "#ffffff",
         "surface": "#dce2e8",
         "input": "#ffffff",

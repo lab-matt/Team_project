@@ -189,3 +189,7 @@ Put hand calculations and test cases in this folder.
 ## Larger restored BYU header text
 
 - Increased the centered BYU university-name text again while preserving the right-corner Cougar logo and left-corner Local Transcriber block. Compilation and refreshed desktop launch passed.
+
+## BYU light-gray palette update
+
+- Updated the BYU theme root background to a clearer light gray while keeping white panels, navy accents, and the gold Cougar frame. Compilation and refreshed desktop launch passed.
