@@ -133,6 +133,10 @@ Put hand calculations and test cases in this folder.
 
 - Replaced the old oval-Y header asset with the supplied Cougar image in a navy-and-gold framed tile, and increased the university-name text size. Asset validation, compilation, and refreshed desktop launch passed.
 
+## BYU outlined header text update
+
+- Changed the university name to an all-caps display header and added a black outline effect using layered text labels for stronger BYU-style emphasis. Compilation and refreshed desktop launch passed.
+
 ## Senko diarization and transcript timeline
 
 - Replaced the pyannote diarization dependency with Senko and connected its raw timestamped speaker turns to Cohere's existing word-timed transcript segments. The transcript timing source remains Cohere.
