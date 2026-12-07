@@ -6,11 +6,17 @@ import json
 import os
 import re
 import uuid
+import wave
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 
+import numpy as np
+
 from app.services.transcription import TranscriptSegment, TranscriptionResult, write_srt
+
+
+SPEAKER_COLORS = ("#2563eb", "#dc2626", "#059669", "#d97706", "#7c3aed", "#db2777")
 
 
 def app_data_directory() -> Path:
@@ -43,8 +49,11 @@ class ResultRecord:
     summary: str = ""
     context: str = ""
     speaker_names: dict[str, str] = field(default_factory=dict)
+    speaker_colors: dict[str, str] = field(default_factory=dict)
+    speaker_turns: list[dict[str, object]] = field(default_factory=list)
     segments: list[dict[str, object]] = field(default_factory=list)
     srt_path: str = ""
+    audio_path: str = ""
 
     @property
     def path(self) -> Path:
@@ -66,8 +75,11 @@ class ResultRecord:
             summary=str(data.get("summary", "")),
             context=str(data.get("context", "")),
             speaker_names=dict(data.get("speaker_names", {})),
+            speaker_colors=dict(data.get("speaker_colors", {})),
+            speaker_turns=list(data.get("speaker_turns", [])),
             segments=list(data.get("segments", [])),
             srt_path=str(data.get("srt_path", "")),
+            audio_path=str(data.get("audio_path", "")),
         )
 
 
@@ -105,11 +117,13 @@ def _record_from_transcription(
 ) -> ResultRecord:
     original = "\n".join(segment.text for segment in result.segments)
     labels: dict[str, str] = {}
+    colors: dict[str, str] = {}
     current_lines: list[str] = []
     for segment in result.segments:
         text = retouch_text(segment.text, retouch)
         if segment.speaker:
             labels.setdefault(segment.speaker, f"Speaker {chr(ord('A') + len(labels))}")
+            colors.setdefault(segment.speaker, SPEAKER_COLORS[(len(colors)) % len(SPEAKER_COLORS)])
             text = f"{labels[segment.speaker]}: {text}"
         current_lines.append(text)
     current = "\n".join(current_lines)
@@ -130,6 +144,11 @@ def _record_from_transcription(
         context=context,
         segments=[segment.__dict__.copy() for segment in result.segments],
         speaker_names=labels,
+        speaker_colors=colors,
+        speaker_turns=[
+            {"start": start, "end": end, "speaker": speaker}
+            for start, end, speaker in (result.speaker_turns or [])
+        ],
     )
     destination = (srt_directory or default_srt_directory()) / f"{record.record_id}.srt"
     destination.parent.mkdir(parents=True, exist_ok=True)
@@ -157,8 +176,40 @@ def save_result(
     )
     if speaker_names:
         record.speaker_names.update(speaker_names)
-    persist_result(record)
+    audio_path: Path | None = None
+    try:
+        if result.audio_samples is not None:
+            audio_path = app_data_directory() / "audio" / f"{record.record_id}.wav"
+            audio_path.parent.mkdir(parents=True, exist_ok=True)
+            _write_audio_copy(result.audio_samples, result.sample_rate, audio_path)
+            record.audio_path = str(audio_path)
+        persist_result(record)
+    except OSError:
+        if audio_path:
+            audio_path.unlink(missing_ok=True)
+        raise
     return record
+
+
+def _write_audio_copy(samples: np.ndarray, sample_rate: int, destination: Path) -> None:
+    """Store a mono PCM copy so saved results can play without source media."""
+    pcm = np.clip(np.asarray(samples, dtype=np.float32), -1.0, 1.0)
+    pcm16 = np.round(pcm * 32767).astype("<i2", copy=False)
+    with wave.open(str(destination), "wb") as output:
+        output.setnchannels(1)
+        output.setsampwidth(2)
+        output.setframerate(sample_rate)
+        output.writeframes(pcm16.tobytes())
+
+
+def read_audio_copy(source: str | Path) -> tuple[np.ndarray, int]:
+    """Load an app-managed mono PCM audio copy for playback."""
+    with wave.open(str(source), "rb") as audio:
+        if audio.getnchannels() != 1 or audio.getsampwidth() != 2:
+            raise ValueError("The saved playback audio has an unsupported format.")
+        sample_rate = audio.getframerate()
+        samples = np.frombuffer(audio.readframes(audio.getnframes()), dtype="<i2")
+    return samples.astype(np.float32) / 32768.0, sample_rate
 
 
 def persist_result(record: ResultRecord) -> None:
@@ -200,6 +251,8 @@ def delete_result(record: ResultRecord) -> None:
     record.path.unlink(missing_ok=True)
     if record.srt_path:
         Path(record.srt_path).unlink(missing_ok=True)
+    if record.audio_path:
+        Path(record.audio_path).unlink(missing_ok=True)
 
 
 def export_text(record: ResultRecord, destination: Path) -> Path:

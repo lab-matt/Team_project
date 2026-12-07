@@ -111,3 +111,12 @@ Put hand calculations and test cases in this folder.
 ## BYU header right-alignment update
 
 - Increased the Y logo and university-name text again and right-aligned the lockup within the top header so the logo sits closer to the upper-right corner. Compilation and refreshed desktop launch passed.
+
+## Senko diarization and transcript timeline
+
+- Replaced the pyannote diarization dependency with Senko and connected its raw timestamped speaker turns to Cohere's existing word-timed transcript segments. The transcript timing source remains Cohere.
+- On `two_person_conversation_with_background.wav`, Senko's default accuracy setting and merge thresholds of 0.90, 0.95, and 0.99 returned four raw turns assigned to one speaker. Enabling Senko's documented accurate mode returned eight raw turns and two speakers. The full Cohere-plus-Senko pipeline then returned seven transcript segments with two consistent speaker labels; the extra `Cool.` segment remains the documented fixture/reference mismatch.
+- On `man_woman.wav`, Senko returned twelve turns and the result contained two speaker labels across twenty-two transcript segments.
+- Added a seekable audio timeline, clickable timestamped segment rows, individual speaker name fields and color pickers, persisted speaker colors and speaker-turn times, and an app-managed audio-only WAV copy that is removed with its result.
+- A synthetic result-service check passed for audio-copy write/read/delete, speaker colors and timed turns in saved history, and speaker-name persistence. Python compilation, service imports, UI module import, and `git diff --check` passed in an isolated temporary environment.
+- Interactive playback/seek behavior, visual layout, keyboard and screen-reader operation, microphone behavior, and Windows packaging were not verified in a desktop session. Senko accurate mode passed the required fixture's two-speaker criterion on this macOS run.

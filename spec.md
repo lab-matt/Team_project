@@ -55,7 +55,7 @@ When a change crosses ownership areas, the owner of the affected area leads the 
 
 - **Speaker identification:** On or Off. When On, group transcript text by detected speaker and use neutral default labels such as “Speaker A” and “Speaker B.” Explain that speaker assignments are inferred and may be wrong. After transcription, let users optionally assign or edit display names for detected speakers; names are user-provided and must not be inferred or verified by the app.
 - **Transcription model:** Use the local open-weight Cohere Transcribe 2 Nano 450 million-parameter model for English transcription and word-level timestamps, grouped into readable transcript segments. Run it with Transformers and do not send media to a hosted API. Offer it only when installed and usable, and show its name and a short quality/speed description. If it is unavailable, explain how to install it rather than failing silently.
-- **Speaker diarization:** When speaker identification is enabled, use the local pyannote `speaker-diarization-community-1` pipeline to estimate speaker turns. Combine diarization turns with Cohere's word-level timestamps; do not infer or verify real-world identities.
+- **Speaker diarization:** When speaker identification is enabled, use the local Senko diarization library to estimate speaker turns. Combine Senko's timed turns with Cohere's word-level timestamps; do not infer or verify real-world identities. Speaker assignments are estimates and may be wrong.
 - **Summarize:** On or Off. When On, produce a concise summary after transcription and show it separately from the transcript.
 - **Retouch/revise:** Off, Light, or Standard. Retouching may fix punctuation, capitalization, and obvious disfluencies, but must not add facts, remove meaningful content, or replace the original transcript. The original transcript remains recoverable.
 - **Manual text input:** Provide an optional context or correction field. Clearly distinguish user-entered text from machine-generated transcript text.
@@ -79,13 +79,15 @@ The result view must provide separate, clearly labeled areas for:
 
 After transcription, automatically save the transcript as an SRT subtitle file in a per-user app data folder. Let the user choose a different storage folder. Generate valid, ordered SRT cues from timestamped transcript segments, with start and end times. Include speaker labels or user-assigned names in cue text; do not put summaries, context, or processing options in the SRT file.
 
-Keep a separate app-managed local result record for each job, containing the summary, context, source filename and processing options, original transcript, current edited transcript, speaker names, and the associated SRT location. This record must let history reopen the complete result without requiring the original media file.
+Keep a separate app-managed local result record for each job, containing the summary, context, source filename and processing options, original transcript, current edited transcript, speaker names and colors, the associated SRT location, and a local audio-only playback copy. This record must let history reopen the complete result without requiring the original media file. Delete the app-managed audio copy when its result is removed.
 
-The user can edit a transcript and assign or change speaker names from the result view or a saved history item. Save these edits and update the associated SRT and future plain-text exports, while keeping the original transcript recoverable.
+The user can edit each timestamped transcript segment and assign or change speaker names and colors from individual speaker controls in the result view or a saved history item. Save these edits and update the associated SRT and future plain-text exports, while keeping the original transcript recoverable.
+
+Show an audio timeline with a playhead for every result that has playable audio. Clicking a transcript segment or its timestamp seeks playback to the segment start. Clicking the timeline seeks to that time. During playback, move the playhead and identify the active transcript segment. Color timeline speaker turns and transcript speaker labels with the user-selected speaker colors; retain visible speaker names so color is not the only identifier. A missing or unreadable playback copy must leave the transcript available and explain that playback is unavailable.
 
 The user can choose a destination and filename for a plain-text export. The export must include the current transcript and, when enabled, the summary; it must identify each section and preserve speaker labels or assigned names. If the export fails, retain the result in the app and explain how to try again.
 
-The app should show recent local results in a history panel. History entries should include a readable name, source type, and created date/time. The user must be able to remove a history entry through an explicit action; removing it deletes its app-managed result record and SRT file, but not copies the user explicitly exported elsewhere.
+The app should show recent local results in a history panel. History entries should include a readable name, source type, and created date/time. The user must be able to remove a history entry through an explicit action; removing it deletes its app-managed result record, SRT file, and audio-only playback copy, but not copies the user explicitly exported elsewhere.
 
 ## Look and feel
 
@@ -153,7 +155,12 @@ Run these cases on every implementation change. Record the result and any defect
 ### Case: SRT storage, speaker names, and history editing
 
 - Action: transcribe a multi-speaker recording, assign names to the detected speakers, change the storage folder, save the result, reopen it from history, edit the transcript, export it, and remove the history entry.
-- Expected: the SRT contains valid ordered cues with timestamps and the assigned names; the summary and processing details remain in the separate local result record; edits and speaker names persist to the SRT and plain-text export; the original transcript remains recoverable; and removing the history item deletes its app-managed result record and SRT file.
+- Expected: the SRT contains valid ordered cues with timestamps and the assigned names; the summary and processing details remain in the separate local result record; edits and speaker names persist to the SRT and plain-text export; the original transcript remains recoverable; and removing the history item deletes its app-managed result record, SRT file, and playback audio copy.
+
+### Case: timeline seeking and speaker colors
+
+- Action: process a multi-speaker recording, click a timestamped transcript segment, seek by clicking elsewhere on the timeline, rename speakers in their individual controls, choose different colors, save, reopen the result, then remove it.
+- Expected: transcript clicks seek to the selected segment start; the timeline playhead follows audio playback and timeline clicks seek to the selected time; speaker names and colors persist in the transcript and timeline after reopening; and removing the history item deletes its app-managed audio copy.
 
 ### Case: accessibility and layout
 
@@ -173,7 +180,7 @@ Run these cases on every implementation change. Record the result and any defect
 
 ## Platform and structure
 
-The deliverable is a standalone desktop app for Windows and macOS. Core transcription and diarization run locally; media is not sent to an external service. The app supports Python 3.11 and 3.12; Cohere Transcribe 2 Nano requires the pinned Transformers implementation that supports the model. Model files must be available locally and load from the installed application's bundled-resource or configured application-data path without requiring a Hugging Face token at runtime. If a required model is missing or unusable, explain the problem and how to restore the model files. Keep model checkpoints and authentication tokens out of source control. Before redistributing checkpoints in an installer, review their current licenses and include required attribution.
+The deliverable is a standalone desktop app for Windows and macOS. Core transcription and diarization run locally; media is not sent to an external service. The app supports Python 3.11 and 3.12; Cohere Transcribe 2 Nano requires the pinned Transformers implementation that supports the model. Model files must be available locally and load from the installed application's bundled-resource or configured application-data path without requiring a Hugging Face token at runtime. If a required model is missing or unusable, explain the problem and how to restore the model files. Keep model checkpoints and authentication tokens out of source control. Before redistributing checkpoints in an installer, review their current licenses and include required attribution. Senko setup and first-use behavior must preserve offline local media processing.
 
 Keep the numbered project folders for documentation and supporting material. When implementation begins, place application source, packaging configuration, tests, and generated builds in the structure described in [00_planning/README.md](./00_planning/README.md). Runtime assets must resolve from the installed application's bundled-resource path rather than the current working directory.
 

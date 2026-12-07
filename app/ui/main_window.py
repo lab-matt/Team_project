@@ -7,15 +7,24 @@ import tempfile
 import threading
 import time
 import tkinter as tk
+import wave
 from pathlib import Path
-from tkinter import filedialog, font as tkfont, messagebox
+from tkinter import colorchooser, filedialog, font as tkfont, messagebox
 
 import customtkinter as ctk
 from PIL import Image
 
-from app.services.results import ResultRecord, delete_result, export_text, load_results, persist_result, save_result
+from app.services.results import (
+    SPEAKER_COLORS,
+    ResultRecord,
+    delete_result,
+    export_text,
+    load_results,
+    persist_result,
+    read_audio_copy,
+    save_result,
+)
 from app.services.transcription import (
-    DEFAULT_DIARIZATION_MODEL,
     DEFAULT_TRANSCRIPTION_MODEL,
     SUPPORTED_EXTENSIONS,
     ProcessingCancelled,
@@ -116,11 +125,21 @@ class TranscriptionWindow(ctk.CTk):
         super().__init__()
         self.title("Local Transcriber")
         self.geometry("1180x780")
-        self.minsize(760, 600)
+        self.minsize(760, 740)
         self._events: queue.Queue[tuple[str, object]] = queue.Queue()
         self._source: Path | None = None
         self._current_result: TranscriptionResult | None = None
         self._current_record: ResultRecord | None = None
+        self._playback_samples = None
+        self._playback_rate = 16_000
+        self._playing = False
+        self._play_started_at = 0.0
+        self._play_offset = 0.0
+        self._transcript_rows: list[tuple[ctk.CTkTextbox, dict[str, object], ctk.CTkFrame]] = []
+        self._speaker_name_entries: dict[str, ctk.CTkEntry] = {}
+        self._speaker_color_values: dict[str, str] = {}
+        self._speaker_color_buttons: dict[str, ctk.CTkButton] = {}
+        self._speaker_label_widgets: dict[str, list[ctk.CTkLabel]] = {}
         self._is_processing = False
         self._is_recording = False
         self._record_stop = threading.Event()
@@ -128,7 +147,6 @@ class TranscriptionWindow(ctk.CTk):
         self._record_started_at = 0.0
         self._transcription_model_available = transcription_model_available()
         self._speaker_var = tk.BooleanVar(master=self, value=False)
-        self._summary_var = tk.BooleanVar(master=self, value=False)
         ctk.set_appearance_mode("system")
         ctk.set_default_color_theme("blue")
         available_fonts = set(tkfont.families(self))
@@ -219,34 +237,35 @@ class TranscriptionWindow(ctk.CTk):
         options.grid(row=2, column=0, sticky="ew", pady=(0, 10))
         self._speaker_switch = ctk.CTkSwitch(options, text="Identify speakers", variable=self._speaker_var)
         self._speaker_switch.grid(row=0, column=0, padx=12, pady=10, sticky="w")
-        ctk.CTkSwitch(options, text="Create summary", variable=self._summary_var).grid(row=0, column=1, padx=12, pady=10, sticky="w")
-        ctk.CTkLabel(options, text="Retouch:").grid(row=0, column=2, padx=(12, 4), pady=10)
-        self._retouch = ctk.CTkComboBox(options, values=["Off", "Light", "Standard"], width=110)
-        self._retouch.set("Off")
-        self._retouch.grid(row=0, column=3, padx=(0, 12), pady=10)
-        ctk.CTkLabel(body, text="Context or corrections (user-entered):", anchor="w").grid(row=3, column=0, sticky="w", pady=(0, 4))
-        self._context = ctk.CTkTextbox(body, height=54, wrap="word")
-        self._context.grid(row=4, column=0, sticky="ew", pady=(0, 10))
 
         result = ctk.CTkFrame(body)
         result.grid(row=5, column=0, sticky="nsew")
         result.grid_columnconfigure(0, weight=1)
-        result.grid_rowconfigure(1, weight=1)
+        result.grid_rowconfigure(3, weight=1)
         ctk.CTkLabel(result, text="Transcript (editable)", font=ctk.CTkFont(size=17, weight="bold")).grid(row=0, column=0, padx=12, pady=(10, 4), sticky="w")
-        self._transcript = ctk.CTkTextbox(result, wrap="word")
-        self._transcript.grid(row=1, column=0, sticky="nsew", padx=12, pady=(0, 10))
-        self._transcript.insert("1.0", "Your transcript will appear here.")
-        self._summary_label = ctk.CTkLabel(result, text="Summary will appear here when enabled.", anchor="w", wraplength=780)
-        self._summary_label.grid(row=2, column=0, padx=12, pady=(0, 8), sticky="ew")
-        ctk.CTkLabel(
-            result,
-            text="Rename speakers in order (for example Alice, Bob), or use Speaker A=Alice:",
-            anchor="w",
-        ).grid(row=3, column=0, padx=12, pady=(0, 4), sticky="w")
-        self._speaker_names = ctk.CTkEntry(
-            result, placeholder_text="Alice, Bob"
+        playback = ctk.CTkFrame(result, fg_color="transparent")
+        playback.grid(row=1, column=0, sticky="ew", padx=12, pady=(0, 4))
+        self._play_button = ctk.CTkButton(playback, text="Play", command=self._toggle_playback, width=72)
+        self._play_button.pack(side="left", padx=(0, 8))
+        self._play_time = ctk.CTkLabel(playback, text="00:00 / 00:00", anchor="w")
+        self._play_time.pack(side="left")
+        self._timeline = tk.Canvas(
+            result, height=62, highlightthickness=2, highlightbackground="#9ca3af",
+            highlightcolor="#2563eb", takefocus=True, background="#f4f4f4",
         )
-        self._speaker_names.grid(row=4, column=0, padx=12, pady=(0, 8), sticky="ew")
+        self._timeline.grid(row=2, column=0, sticky="ew", padx=12, pady=(0, 8))
+        self._timeline.bind("<Button-1>", self._seek_from_timeline)
+        self._timeline.bind("<Left>", lambda _event: self._step_timeline(-1))
+        self._timeline.bind("<Right>", lambda _event: self._step_timeline(1))
+        self._timeline.bind("<Configure>", lambda _event: self._draw_timeline())
+        self._transcript = ctk.CTkScrollableFrame(result, height=210)
+        self._transcript.grid(row=3, column=0, sticky="nsew", padx=12, pady=(0, 8))
+        self._summary_label = ctk.CTkLabel(result, text="", anchor="w", wraplength=780)
+        self._summary_label.grid(row=4, column=0, padx=12, pady=(0, 4), sticky="ew")
+        self._summary_label.grid_remove()
+        ctk.CTkLabel(result, text="Speakers", anchor="w").grid(row=5, column=0, padx=12, pady=(0, 2), sticky="w")
+        self._speaker_controls = ctk.CTkScrollableFrame(result, height=78, orientation="horizontal")
+        self._speaker_controls.grid(row=6, column=0, sticky="ew", padx=12, pady=(0, 8))
 
         footer = ctk.CTkFrame(body, fg_color="transparent")
         footer.grid(row=6, column=0, sticky="ew", pady=(10, 0))
@@ -258,12 +277,10 @@ class TranscriptionWindow(ctk.CTk):
         self._transcribe_button.grid(row=0, column=1, padx=4)
         self._cancel_button = ctk.CTkButton(footer, text="Cancel", command=self._cancel_processing, width=100, font=action_font, state="disabled")
         self._cancel_button.grid(row=0, column=2, padx=4)
-        self._save_button = ctk.CTkButton(footer, text="Save edits and names", command=self._save_edits, width=160, font=action_font, state="disabled")
+        self._save_button = ctk.CTkButton(footer, text="Save transcript and speakers", command=self._save_edits, width=200, font=action_font, state="disabled")
         self._save_button.grid(row=0, column=3, padx=4)
         self._export_button = ctk.CTkButton(footer, text="Export", command=self._export, width=95, font=action_font, state="disabled")
         self._export_button.grid(row=0, column=4, padx=(4, 0))
-        if not DEFAULT_DIARIZATION_MODEL.is_dir():
-            self._speaker_switch.configure(state="disabled")
 
     def _set_theme(self, value: str) -> None:
         palette = THEME_PALETTES.get(value, THEME_PALETTES["System"])
@@ -316,8 +333,15 @@ class TranscriptionWindow(ctk.CTk):
     def _confirm_new_job(self) -> bool:
         if not self._current_record:
             return True
-        current = self._transcript.get("1.0", "end").strip()
-        if current == self._current_record.current_transcript:
+        names_changed = any(
+            entry.get().strip() != self._current_record.speaker_names.get(raw, "")
+            for raw, entry in self._speaker_name_entries.items()
+        )
+        if (
+            self._compose_transcript() == self._current_record.current_transcript
+            and self._speaker_color_values == self._current_record.speaker_colors
+            and not names_changed
+        ):
             return True
         return messagebox.askyesno("Discard unsaved edits?", "This result has unsaved edits. Continue and discard them?")
 
@@ -382,6 +406,15 @@ class TranscriptionWindow(ctk.CTk):
     def _start_transcription(self) -> None:
         if self._source is None or self._is_processing:
             return
+        self._stop_playback()
+        self._current_record = None
+        self._current_result = None
+        self._playback_samples = None
+        self._play_offset = 0.0
+        self._populate_speaker_name_fields({}, {})
+        self._update_result_controls()
+        self._refresh_playback_controls()
+        self._draw_timeline()
         self._is_processing = True
         self._cancel_event.clear()
         self._set_busy(True)
@@ -468,92 +501,169 @@ class TranscriptionWindow(ctk.CTk):
         if not isinstance(result, TranscriptionResult):
             return
         self._current_result = result
-        self._set_transcript(self._format_transcript(result))
+        self._playback_samples = result.audio_samples
+        self._playback_rate = result.sample_rate
+        rows = [
+            {"start": s.start, "end": s.end, "text": s.text, "speaker": s.speaker}
+            for s in result.segments
+        ]
+        names: dict[str, str] = {}
+        colors: dict[str, str] = {}
+        for item in rows:
+            raw = item.get("speaker")
+            if raw:
+                names.setdefault(str(raw), f"Speaker {chr(ord('A') + len(names))}")
+                colors.setdefault(str(raw), SPEAKER_COLORS[(len(colors)) % len(SPEAKER_COLORS)])
+        self._render_transcript(rows, names, colors)
+        self._draw_timeline()
+        self._refresh_playback_controls()
         self._status.configure(text="Transcript ready." if result.segments else "No speech was detected. Try another file or recording.")
 
+    def _render_transcript(
+        self,
+        segments: list[dict[str, object]],
+        names: dict[str, str],
+        colors: dict[str, str],
+        current_lines: list[str] | None = None,
+    ) -> None:
+        for child in self._transcript.winfo_children():
+            child.destroy()
+        self._transcript_rows.clear()
+        self._speaker_name_entries.clear()
+        self._speaker_color_buttons.clear()
+        self._speaker_label_widgets.clear()
+        if not segments:
+            ctk.CTkLabel(self._transcript, text="Your transcript will appear here.", anchor="w").pack(fill="x", padx=8, pady=8)
+            self._populate_speaker_name_fields(names, colors)
+            return
+        for index, segment in enumerate(segments):
+            row = ctk.CTkFrame(self._transcript)
+            row.pack(fill="x", padx=4, pady=3)
+            speaker = str(segment.get("speaker") or "")
+            start = float(segment.get("start", 0.0))
+            end = float(segment.get("end", start))
+            if speaker:
+                label = names.get(speaker, speaker)
+                color = colors.get(speaker, SPEAKER_COLORS[index % len(SPEAKER_COLORS)])
+                badge = ctk.CTkLabel(row, text=label, text_color=color, width=105, anchor="w")
+                badge.pack(side="left", padx=(8, 4), pady=5)
+                self._speaker_label_widgets.setdefault(speaker, []).append(badge)
+            clock = ctk.CTkButton(
+                row, text=self._format_time(start), width=58,
+                command=lambda at=start: self._seek_to(at),
+            )
+            clock.pack(side="left", padx=4, pady=5)
+            editor = ctk.CTkTextbox(row, height=48, wrap="word")
+            editor.pack(side="left", fill="x", expand=True, padx=(4, 8), pady=4)
+            text = current_lines[index] if current_lines and index < len(current_lines) else str(segment.get("text", ""))
+            if speaker:
+                prefix = f"{names.get(speaker, speaker)}:"
+                if text.startswith(prefix):
+                    text = text[len(prefix):].lstrip()
+            editor.insert("1.0", text)
+            editor.bind("<Button-1>", lambda _event, at=start: self._seek_to(at), add="+")
+            self._transcript_rows.append((editor, segment, row))
+        self._populate_speaker_name_fields(names, colors)
+
     @staticmethod
-    def _format_transcript(result: TranscriptionResult) -> str:
-        labels: dict[str, str] = {}
-        lines: list[str] = []
-        for segment in result.segments:
-            text = segment.text
-            if segment.speaker:
-                labels.setdefault(segment.speaker, f"Speaker {chr(ord('A') + len(labels))}")
-                text = f"{labels[segment.speaker]}: {text}"
-            lines.append(text)
-        return "\n".join(lines)
+    def _format_time(seconds: float) -> str:
+        seconds = max(0, int(seconds))
+        minutes, remainder = divmod(seconds, 60)
+        hours, minutes = divmod(minutes, 60)
+        return f"{hours:02}:{minutes:02}:{remainder:02}" if hours else f"{minutes:02}:{remainder:02}"
 
     def _save_new_result(self, result: object) -> None:
         if not isinstance(result, TranscriptionResult):
             return
         try:
-            self._current_record = save_result(result, identify_speakers=self._speaker_var.get(), summarize=self._summary_var.get(), retouch=self._retouch.get(), context=self._context.get("1.0", "end").strip())
-            self._populate_speaker_name_fields(self._current_record)
+            self._current_record = save_result(result, identify_speakers=self._speaker_var.get(), summarize=False, retouch="Off", context="")
+            self._render_record(self._current_record)
             self._refresh_history()
             self._update_result_controls()
-            self._summary_label.configure(text=f"Summary: {self._current_record.summary}" if self._current_record.summary else "Summary is off.")
         except OSError as error:
             self._status.configure(text=f"Transcript ready, but local save failed: {error}")
 
     def _save_edits(self) -> None:
         if not self._current_record:
             return
-        transcript = self._transcript.get("1.0", "end").strip()
-        self._current_record.context = self._context.get("1.0", "end").strip()
-        entered_names = self._parse_speaker_names()
         raw_speakers = list(dict.fromkeys(str(item.get("speaker")) for item in self._current_record.segments if item.get("speaker")))
         display_names: dict[str, str] = {}
-        replacements: dict[str, str] = {}
         for index, raw in enumerate(raw_speakers):
             default_label = f"Speaker {chr(ord('A') + index)}"
-            old_label = self._current_record.speaker_names.get(raw, default_label)
-            new_name = entered_names.get(default_label, entered_names.get(raw, default_label)).strip()
-            display_names[raw] = new_name or default_label
-            replacements[old_label] = display_names[raw]
-            replacements[default_label] = display_names[raw]
-            replacements[raw] = display_names[raw]
-        updated_lines: list[str] = []
-        for line in transcript.splitlines():
-            for old_label in sorted(replacements, key=len, reverse=True):
-                prefix = f"{old_label}:"
-                if line.startswith(prefix):
-                    line = f"{replacements[old_label]}:{line[len(prefix):]}"
-                    break
-            updated_lines.append(line)
-        self._current_record.current_transcript = "\n".join(updated_lines)
+            field = self._speaker_name_entries.get(raw)
+            display_names[raw] = (field.get().strip() if field else "") or default_label
+        colors = {raw: self._speaker_color_values.get(raw, SPEAKER_COLORS[index % len(SPEAKER_COLORS)]) for index, raw in enumerate(raw_speakers)}
+        self._current_record.current_transcript = self._compose_transcript(display_names)
         self._current_record.speaker_names = display_names
-        self._set_transcript(self._current_record.current_transcript)
+        self._current_record.speaker_colors = colors
         persist_result(self._current_record)
+        self._render_record(self._current_record)
+        self._draw_timeline()
         self._refresh_history()
-        self._status.configure(text="Edits, speaker names, and SRT saved locally.")
+        self._status.configure(text="Edits, speaker names, colors, and SRT saved locally.")
 
-    def _parse_speaker_names(self) -> dict[str, str]:
-        names: dict[str, str] = {}
-        items = self._speaker_names.get().replace("\n", ",").split(",")
-        for index, item in enumerate(items):
-            item = item.strip()
-            if not item:
-                continue
-            if "=" in item:
-                key, value = item.split("=", 1)
-                if key.strip() and value.strip():
-                    names[key.strip()] = value.strip()
-            else:
-                names[f"Speaker {chr(ord('A') + index)}"] = item
-        return names
+    def _compose_transcript(self, names: dict[str, str] | None = None) -> str:
+        lines: list[str] = []
+        for editor, segment, _row in self._transcript_rows:
+            text = editor.get("1.0", "end").strip()
+            raw = str(segment.get("speaker") or "")
+            name = (names or {}).get(raw)
+            if not name and raw in self._speaker_name_entries:
+                name = self._speaker_name_entries[raw].get().strip()
+            if not name and self._current_record:
+                name = self._current_record.speaker_names.get(raw, raw)
+            lines.append(f"{name}: {text}" if raw else text)
+        return "\n".join(lines)
 
-    def _populate_speaker_name_fields(self, record: ResultRecord) -> None:
+    def _populate_speaker_name_fields(self, names: dict[str, str], colors: dict[str, str]) -> None:
+        for child in self._speaker_controls.winfo_children():
+            child.destroy()
+        self._speaker_name_entries.clear()
+        self._speaker_color_buttons.clear()
+        self._speaker_label_widgets.clear()
+        self._speaker_color_values = dict(colors)
+        for index, (raw, name) in enumerate(names.items()):
+            card = ctk.CTkFrame(self._speaker_controls)
+            card.pack(side="left", padx=4, pady=4, fill="y")
+            ctk.CTkLabel(card, text=f"Speaker {chr(ord('A') + index)}", anchor="w").pack(fill="x", padx=6, pady=(4, 0))
+            entry = ctk.CTkEntry(card, width=150)
+            entry.insert(0, name)
+            entry.pack(side="left", padx=(6, 4), pady=5)
+            self._speaker_name_entries[raw] = entry
+            color = colors.get(raw, SPEAKER_COLORS[index % len(SPEAKER_COLORS)])
+            self._speaker_color_values[raw] = color
+            button = ctk.CTkButton(
+                card, text="Color", width=58, fg_color=color,
+                command=lambda key=raw: self._choose_speaker_color(key),
+            )
+            button.pack(side="left", padx=(0, 6), pady=5)
+            self._speaker_color_buttons[raw] = button
+
+    def _choose_speaker_color(self, raw: str) -> None:
+        chosen = colorchooser.askcolor(color=self._speaker_color_values.get(raw), parent=self)
+        if chosen and chosen[1]:
+            self._speaker_color_values[raw] = chosen[1]
+            self._speaker_color_buttons[raw].configure(fg_color=chosen[1])
+            for label in self._speaker_label_widgets.get(raw, []):
+                label.configure(text_color=chosen[1])
+            self._draw_timeline()
+
+    def _render_record(self, record: ResultRecord) -> None:
+        if record.summary:
+            self._summary_label.configure(text=f"Summary: {record.summary}")
+            self._summary_label.grid()
+        else:
+            self._summary_label.grid_remove()
         raw_speakers = list(dict.fromkeys(str(item.get("speaker")) for item in record.segments if item.get("speaker")))
-        entries: list[str] = []
-        has_assigned_name = False
-        for index, raw in enumerate(raw_speakers):
-            label = f"Speaker {chr(ord('A') + index)}"
-            saved_name = record.speaker_names.get(raw, label)
-            has_assigned_name = has_assigned_name or saved_name != label
-            entries.append(f"{label}={saved_name}")
-        self._speaker_names.delete(0, "end")
-        if has_assigned_name:
-            self._speaker_names.insert(0, ", ".join(entries))
+        names = {raw: record.speaker_names.get(raw, f"Speaker {chr(ord('A') + index)}") for index, raw in enumerate(raw_speakers)}
+        record.speaker_colors = {
+            raw: record.speaker_colors.get(raw, SPEAKER_COLORS[index % len(SPEAKER_COLORS)])
+            for index, raw in enumerate(raw_speakers)
+        }
+        lines = record.current_transcript.splitlines()
+        self._render_transcript(record.segments, names, record.speaker_colors, lines)
+        self._draw_timeline()
+        self._refresh_playback_controls()
 
     def _export(self) -> None:
         if not self._current_record:
@@ -590,23 +700,40 @@ class TranscriptionWindow(ctk.CTk):
             ctk.CTkButton(self._history_list, text="Remove", width=70, command=lambda item=record: self._delete_history(item)).pack(fill="x", padx=4, pady=(0, 4))
 
     def _load_history(self, record: ResultRecord) -> None:
+        self._stop_playback()
+        self._play_offset = 0.0
         self._current_record = record
         self._source = Path(record.source_name)
         self._source_label.configure(text=f"Saved result: {record.source_name} · {record.source_type}")
-        self._set_transcript(record.current_transcript)
-        self._context.delete("1.0", "end")
-        self._context.insert("1.0", record.context)
-        self._populate_speaker_name_fields(record)
-        self._summary_label.configure(text=f"Summary: {record.summary}" if record.summary else "Summary is off.")
-        self._status.configure(text="Saved result reopened without source media.")
+        self._playback_samples = None
+        if record.audio_path and Path(record.audio_path).is_file():
+            try:
+                self._playback_samples, self._playback_rate = read_audio_copy(record.audio_path)
+            except (OSError, ValueError, wave.Error) as error:
+                self._status.configure(text=f"Transcript reopened, but its saved audio could not be loaded: {error}")
+        self._render_record(record)
+        if self._playback_samples is not None:
+            self._status.configure(text="Saved result reopened with its local playback audio.")
+        elif record.audio_path:
+            self._status.configure(text="Saved transcript reopened, but its playback audio is missing or unreadable.")
+        else:
+            self._status.configure(text="Saved transcript reopened. Playback audio is unavailable for this older result.")
         self._update_result_controls()
 
     def _delete_history(self, record: ResultRecord) -> None:
-        if messagebox.askyesno("Remove result", "Remove this local result and its app-managed SRT file?"):
+        if messagebox.askyesno("Remove result", "Remove this local result, its SRT file, and its playback audio?"):
             delete_result(record)
             if self._current_record and self._current_record.record_id == record.record_id:
+                self._stop_playback()
                 self._current_record = None
+                self._current_result = None
+                self._playback_samples = None
+                self._play_offset = 0.0
+                self._set_transcript("")
+                self._populate_speaker_name_fields({}, {})
                 self._update_result_controls()
+                self._draw_timeline()
+                self._refresh_playback_controls()
             self._refresh_history()
 
     def _update_result_controls(self) -> None:
@@ -615,8 +742,158 @@ class TranscriptionWindow(ctk.CTk):
         self._export_button.configure(state=state)
 
     def _set_transcript(self, text: str) -> None:
-        self._transcript.delete("1.0", "end")
-        self._transcript.insert("1.0", text)
+        self._summary_label.grid_remove()
+        for child in self._transcript.winfo_children():
+            child.destroy()
+        self._transcript_rows.clear()
+        ctk.CTkLabel(self._transcript, text=text or "Your transcript will appear here.", anchor="w", justify="left", wraplength=760).pack(fill="x", padx=8, pady=8)
+
+    def _current_duration(self) -> float:
+        if self._playback_samples is not None and self._playback_rate:
+            return len(self._playback_samples) / self._playback_rate
+        segments = self._current_record.segments if self._current_record else []
+        if not segments and self._current_result:
+            segments = [
+                {"end": segment.end}
+                for segment in self._current_result.segments
+            ]
+        return max((float(item.get("end", 0)) for item in segments), default=0.0)
+
+    def _draw_timeline(self) -> None:
+        if not hasattr(self, "_timeline"):
+            return
+        canvas = self._timeline
+        canvas.delete("all")
+        width = max(1, canvas.winfo_width())
+        height = max(1, canvas.winfo_height())
+        duration = self._current_duration()
+        canvas.create_line(10, height - 17, width - 10, height - 17, fill="#777777")
+        if duration <= 0:
+            canvas.create_text(12, 14, text="Transcribe audio to display its timeline", anchor="w", fill="#555555")
+            return
+        segments = (
+            self._current_record.speaker_turns
+            if self._current_record and self._current_record.speaker_turns
+            else (self._current_record.segments if self._current_record else [])
+        )
+        if not segments and self._current_result:
+            segments = self._current_result.speaker_turns or [
+                {"start": segment.start, "end": segment.end, "speaker": segment.speaker}
+                for segment in self._current_result.segments
+            ]
+        colors = self._speaker_color_values
+        span = max(1, width - 20)
+        for segment in segments:
+            start = max(0.0, min(duration, float(segment.get("start", 0))))
+            end = max(start, min(duration, float(segment.get("end", start))))
+            x0 = 10 + span * start / duration
+            x1 = max(x0 + 2, 10 + span * end / duration)
+            speaker = str(segment.get("speaker") or "")
+            fallback_index = list(dict.fromkeys(str(item.get("speaker") or "") for item in segments)).index(speaker) if speaker else -1
+            color = colors.get(speaker, SPEAKER_COLORS[fallback_index % len(SPEAKER_COLORS)] if fallback_index >= 0 else "#9ca3af")
+            canvas.create_rectangle(x0, 17, min(width - 10, x1), 39, fill=color, outline="")
+        current = self._play_offset
+        if self._playing:
+            current += time.monotonic() - self._play_started_at
+        self._update_active_segment(current)
+        play_x = 10 + span * min(duration, current) / duration
+        canvas.create_line(play_x, 6, play_x, height - 12, fill="#111827", width=2, tags="playhead")
+        canvas.create_text(10, height - 6, text=self._format_time(0), anchor="sw", fill="#555555")
+        canvas.create_text(width - 10, height - 6, text=self._format_time(duration), anchor="se", fill="#555555")
+
+    def _seek_from_timeline(self, event: tk.Event) -> None:
+        duration = self._current_duration()
+        if duration > 0:
+            span = max(1, self._timeline.winfo_width() - 20)
+            self._seek_to(max(0.0, min(duration, (event.x - 10) / span * duration)))
+
+    def _step_timeline(self, direction: int) -> str:
+        segments = self._current_record.segments if self._current_record else []
+        if not segments and self._current_result:
+            segments = [
+                {"start": segment.start, "end": segment.end}
+                for segment in self._current_result.segments
+            ]
+        starts = [float(segment.get("start", 0)) for segment in segments]
+        current = self._play_offset + (time.monotonic() - self._play_started_at if self._playing else 0.0)
+        if direction < 0:
+            candidates = [start for start in starts if start < current - 0.05]
+            target = max(candidates, default=0.0)
+        else:
+            candidates = [start for start in starts if start > current + 0.05]
+            target = min(candidates, default=self._current_duration())
+        self._seek_to(target)
+        return "break"
+
+    def _seek_to(self, seconds: float) -> None:
+        if self._playback_samples is None:
+            self._status.configure(text="Playback is unavailable for this result.")
+            return
+        self._stop_playback()
+        self._play_offset = max(0.0, min(seconds, self._current_duration()))
+        self._draw_timeline()
+        self._refresh_playback_controls()
+        self._toggle_playback()
+
+    def _toggle_playback(self) -> None:
+        if self._playback_samples is None:
+            self._status.configure(text="Playback is unavailable for this result.")
+            return
+        if self._playing:
+            self._play_offset += time.monotonic() - self._play_started_at
+            self._stop_playback()
+            self._refresh_playback_controls()
+            self._draw_timeline()
+            return
+        try:
+            import sounddevice as sd
+
+            if self._play_offset >= self._current_duration():
+                self._play_offset = 0.0
+            start = int(self._play_offset * self._playback_rate)
+            sd.play(self._playback_samples[start:], samplerate=self._playback_rate, blocking=False)
+            self._play_started_at = time.monotonic()
+            self._playing = True
+            self._refresh_playback_controls()
+            self._poll_playback()
+        except Exception as error:
+            self._playing = False
+            self._status.configure(text=f"Audio playback could not start: {error}")
+
+    def _stop_playback(self) -> None:
+        if self._playing:
+            try:
+                import sounddevice as sd
+                sd.stop()
+            except Exception:
+                pass
+        self._playing = False
+
+    def _poll_playback(self) -> None:
+        if not self._playing:
+            return
+        current = self._play_offset + time.monotonic() - self._play_started_at
+        if current >= self._current_duration():
+            self._play_offset = self._current_duration()
+            self._stop_playback()
+        self._refresh_playback_controls()
+        self._draw_timeline()
+        if self._playing:
+            self.after(100, self._poll_playback)
+
+    def _refresh_playback_controls(self) -> None:
+        if not hasattr(self, "_play_button"):
+            return
+        duration = self._current_duration()
+        current = self._play_offset + (time.monotonic() - self._play_started_at if self._playing else 0.0)
+        self._play_button.configure(text="Pause" if self._playing else "Play")
+        self._play_button.configure(state="normal" if self._playback_samples is not None else "disabled")
+        self._play_time.configure(text=f"{self._format_time(current)} / {self._format_time(duration)}")
+
+    def _update_active_segment(self, current: float) -> None:
+        for _editor, segment, row in self._transcript_rows:
+            active = float(segment.get("start", 0)) <= current <= float(segment.get("end", 0))
+            row.configure(border_width=2 if active else 0, border_color="#2563eb")
 
     def _set_busy(self, busy: bool) -> None:
         self._is_processing = busy

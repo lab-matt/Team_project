@@ -13,7 +13,7 @@ dependencies = [
     "numpy>=1.26,<3",
     "transformers[audio] @ git+https://github.com/huggingface/transformers.git@1c5aa9c04e8123fb20d57a86d55d9c2d01d5ff49",
     "accelerate>=1.10,<2",
-    "pyannote.audio==4.0.3",
+    "senko==0.1.0",
     "torch==2.8.0",
     "torchaudio==2.8.0",
     "av>=12,<16",

@@ -2,7 +2,7 @@
 
 ## Local transcription backend
 
-The backend uses the local Cohere Transcribe 2 Nano 450 million-parameter model for English transcription and word-level timestamps, grouped into readable transcript segments, with optional pyannote Community-1 speaker diarization. Both process media locally. Model checkpoints are excluded from Git because of their size; download instructions are in [05_assets/models/README.md](05_assets/models/README.md).
+The backend uses the local Cohere Transcribe 2 Nano 450 million-parameter model for English transcription and word-level timestamps, grouped into readable transcript segments, with optional Senko speaker diarization. Media is processed locally. Model checkpoints are excluded from Git because of their size; setup instructions are in [05_assets/models/README.md](05_assets/models/README.md).
 
 ### Developer setup
 
@@ -25,7 +25,7 @@ PIP_USER=false python -m pip install -e .
 
 If `python3.11` is not installed, install a supported Python version first. Run these commands from the project root so pip can find `pyproject.toml`. `PIP_USER=false` overrides pip configurations that force user-level installs, which are incompatible with virtual environments.
 
-Download the model files using the instructions in [`05_assets/models/README.md`](05_assets/models/README.md). The Cohere model is public open-weight. The pyannote pipeline requires accepting its Hugging Face access conditions and authenticating for download; the app loads the downloaded local files and does not need the token at runtime.
+Download the Cohere model using the instructions in [`05_assets/models/README.md`](05_assets/models/README.md). Senko runs locally; install and initialize its diarization assets before using the app offline. The app does not send media to an external service.
 
 For a synced checkout, pass each download command a `--local-dir` under `~/Library/Application Support/Local Transcriber/models` on macOS or `%LOCALAPPDATA%\Local Transcriber\models` on Windows. Keep the model directory names from the download instructions. The app looks there first, then in `05_assets/models`.
 
@@ -43,11 +43,11 @@ python -m app
 
 Choose a supported media file, optionally enable speaker identification, and start transcription. Processing runs in a background worker. The transcript appears as soon as speech recognition finishes while optional speaker identification continues; speaker identification is off by default because its model initialization takes longer.
 
-pyannote model access must be accepted and the pipeline downloaded before packaging. The app loads the local pipeline directory and does not need a Hugging Face token at runtime. Keep model license and attribution notices with any distributed build.
+The result view provides editable timestamped transcript segments, a seekable audio timeline, and individual speaker name and color controls. Saved results keep an app-managed audio-only copy for playback in history; removing the result deletes that copy.
 
 ### Current backend validation
 
-The background-audio sample completes with speaker identification in the local macOS setup. The two-speaker case still fails because pyannote assigns a single speaker label to the clip. See the [validation notes](02_validation/README.md) for timings and the transcript reference discrepancy.
+Senko accurate mode detected two speakers on the background-audio fixture and on the separate two-speaker sample. The background fixture transcript still includes the seventh `Cool.` segment noted in the [validation notes](02_validation/README.md).
 
 Backend use:
 

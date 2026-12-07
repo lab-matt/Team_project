@@ -1,4 +1,4 @@
-"""Local Cohere Transcribe 2 Nano transcription and optional pyannote diarization."""
+"""Local Cohere Transcribe 2 Nano transcription and optional Senko diarization."""
 
 from __future__ import annotations
 
@@ -6,7 +6,6 @@ import os
 import queue
 import stat
 import sys
-import sysconfig
 import threading
 import time
 import wave
@@ -38,45 +37,10 @@ def _model_directory(name: str) -> Path:
 
 
 DEFAULT_TRANSCRIPTION_MODEL = _model_directory("cohere-transcribe-2.0-nano")
-DEFAULT_DIARIZATION_MODEL = _model_directory("pyannote-speaker-diarization-community-1")
 _TRANSCRIPTION_MODEL_CACHE: dict[str, tuple[object, object]] = {}
 _TRANSCRIPTION_MODEL_LOCK = threading.Lock()
-
-
-def _check_model_files(model: Path, filenames: tuple[str, ...]) -> None:
-    for name in filenames:
-        path = model / name
-        try:
-            info = path.stat()
-        except FileNotFoundError as exc:
-            raise FileNotFoundError(f"Missing model file: {path}. Restore the local model files.") from exc
-        if sys.platform == "darwin" and info.st_flags & MACOS_DATALESS:
-            raise OSError(f"Model file is stored in iCloud: {path}. Download the model to local storage.")
-        if not stat.S_ISREG(info.st_mode) or not info.st_size:
-            raise OSError(f"Invalid model file: {path}. Restore the local model files.")
-
-
-def _check_speaker_dependencies() -> None:
-    if sys.platform != "darwin":
-        return
-    site_packages = Path(sysconfig.get_path("purelib"))
-    for package in ("torch", "lightning", "pyannote"):
-        for folder, dirs, files in os.walk(site_packages / package):
-            dirs[:] = [name for name in dirs if name not in {"include", "test", "tests"}]
-            for name in files:
-                if not name.endswith((".py", ".pyc", ".so", ".dylib")):
-                    continue
-                path = Path(folder) / name
-                try:
-                    flags = path.stat().st_flags
-                except FileNotFoundError:
-                    continue
-                if flags & MACOS_DATALESS:
-                    raise OSError(
-                        f"The Python environment contains files stored in iCloud ({path.name}). "
-                        "Run the app from a local Python environment outside iCloud Drive. "
-                        "See the macOS setup in the project README."
-                    )
+_SENKO_DIARIZER: object | None = None
+_SENKO_DIARIZER_LOCK = threading.Lock()
 
 
 def transcription_model_available(model_path: str | Path = DEFAULT_TRANSCRIPTION_MODEL) -> bool:
@@ -140,6 +104,9 @@ class TranscriptionResult:
     source: Path
     segments: list[TranscriptSegment]
     language: str
+    audio_samples: np.ndarray | None = None
+    sample_rate: int = 16_000
+    speaker_turns: list[tuple[float, float, str]] | None = None
 
     @property
     def text(self) -> str:
@@ -172,12 +139,10 @@ def transcribe_file(
     on_transcript: Callable[[TranscriptionResult], None] | None = None,
     cancel_event: threading.Event | None = None,
     transcription_model_path: str | Path = DEFAULT_TRANSCRIPTION_MODEL,
-    diarization_model_path: str | Path = DEFAULT_DIARIZATION_MODEL,
 ) -> TranscriptionResult:
     """Transcribe a local audio/video file and optionally align speaker turns.
 
-    The model directories are loaded directly, without requiring a Hugging Face
-    token at runtime. pyannote diarization is run on the same source media and
+    Cohere is loaded locally. Senko diarization uses the same decoded audio and
     the most-overlapping speaker turn is attached to each transcript segment.
     When supplied, ``on_transcript`` receives the timestamped transcript before
     optional speaker identification starts.
@@ -229,40 +194,28 @@ def transcribe_file(
         source_path,
         segments,
         "en",
+        waveform,
     )
     if on_transcript:
         on_transcript(transcript)
 
+    turns: list[tuple[float, float, str]] = []
     if identify_speakers and segments:
-        diarization_path = Path(diarization_model_path).expanduser().resolve()
-        if not diarization_path.is_dir():
-            raise FileNotFoundError(
-                f"pyannote model directory not found: {diarization_path}"
-            )
         report("loading speaker model")
-        _check_model_files(
-            diarization_path,
-            (
-                "config.yaml",
-                "segmentation/pytorch_model.bin",
-                "embedding/pytorch_model.bin",
-                "plda/plda.npz",
-                "plda/xvec_transform.npz",
-            ),
-        )
-        _check_speaker_dependencies()
-        import torch
-        from pyannote.audio import Pipeline
-
-        pipeline = Pipeline.from_pretrained(str(diarization_path))
+        diarizer = _load_senko_diarizer()
         report("identifying speakers")
-        diarization_audio = _decode_audio(source_path)
-        output = pipeline(
-            {"waveform": torch.from_numpy(diarization_audio[None, :]), "sample_rate": 16000}
+        output = diarizer.diarize_samples(
+            waveform,
+            sample_rate=16_000,
+            accurate=True,
+            generate_colors=False,
+            source_name=source_path.name,
         )
+        if cancel_event and cancel_event.is_set():
+            raise ProcessingCancelled("Processing cancelled by the user.")
         turns = [
-            (float(turn.start), float(turn.end), str(speaker))
-            for turn, _, speaker in output.speaker_diarization.itertracks(yield_label=True)
+            (float(turn["start"]), float(turn["end"]), str(turn["speaker"]))
+            for turn in output.get("raw_segments", [])
         ]
         segments = [
             TranscriptSegment(
@@ -274,7 +227,25 @@ def transcribe_file(
             for segment in segments
         ]
 
-    return TranscriptionResult(source_path, segments, "en")
+    return TranscriptionResult(source_path, segments, "en", waveform, 16_000, turns)
+
+
+def _load_senko_diarizer() -> object:
+    """Load and cache the local Senko speaker diarizer."""
+    global _SENKO_DIARIZER
+    with _SENKO_DIARIZER_LOCK:
+        if _SENKO_DIARIZER is None:
+            try:
+                import senko
+            except ImportError as exc:
+                raise RuntimeError(
+                    "Senko speaker identification is unavailable. Install the project's "
+                    "speaker diarization dependencies and try again."
+                ) from exc
+            _SENKO_DIARIZER = senko.Diarizer(
+                device="auto", vad="auto", clustering="auto", warmup=True, quiet=True
+            )
+        return _SENKO_DIARIZER
 
 
 def _decode_audio(source: Path) -> np.ndarray:
