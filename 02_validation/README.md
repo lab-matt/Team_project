@@ -120,3 +120,19 @@ Put hand calculations and test cases in this folder.
 - Added a seekable audio timeline, clickable timestamped segment rows, individual speaker name fields and color pickers, persisted speaker colors and speaker-turn times, and an app-managed audio-only WAV copy that is removed with its result.
 - A synthetic result-service check passed for audio-copy write/read/delete, speaker colors and timed turns in saved history, and speaker-name persistence. Python compilation, service imports, UI module import, and `git diff --check` passed in an isolated temporary environment.
 - Interactive playback/seek behavior, visual layout, keyboard and screen-reader operation, microphone behavior, and Windows packaging were not verified in a desktop session. Senko accurate mode passed the required fixture's two-speaker criterion on this macOS run.
+
+## Transcript space
+
+- A macOS desktop layout check with a synthetic six-segment transcript verified that three editable boxes fit at the minimum window size in System and BYU themes. The context, summary creation, and retouch controls were absent. Python compilation and diff checks passed. The remaining end-to-end cases were not rerun.
+
+## Playback with live speaker turns
+
+- A macOS desktop check with tuple-shaped speaker turns and silent test audio used the real audio device. Verified that pause stopped the output stream, seeking while paused kept it stopped, resume started from the selected time, and seeking during playback kept audio running. Python compilation and diff checks passed. The remaining end-to-end cases were not rerun.
+
+## Transcript scrolling
+
+- In the macOS desktop app, generated Tk wheel events over an editable box moved the transcript list in both directions. Editing remained available. Compilation and diff checks passed. The remaining end-to-end cases were not rerun.
+
+## Repeated transcript scrolling
+
+- The macOS desktop check sent repeated wheel events at a fixed point inside the transcript. The list moved on each event in both directions as different widgets passed under the point. The check passed again after redrawing the transcript. The remaining end-to-end cases were not rerun.

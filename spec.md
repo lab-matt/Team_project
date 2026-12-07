@@ -2,15 +2,14 @@
 
 ## Purpose
 
-Build a standalone desktop app for English-speaking users on Windows and macOS. A user can record speech or import an audio/video file, produce a transcript, optionally identify speakers and create a summary, review the result, and export it as a plain-text file.
+Build a standalone desktop app for English-speaking users on Windows and macOS. A user can record speech or import an audio/video file, produce a transcript, optionally identify speakers, review the result, and export it as a plain-text file.
 
-The app should be useful without requiring the user to understand speech-recognition models. It must keep the original transcript available when editing, summarizing, or exporting results.
+The app should be useful without requiring the user to understand speech-recognition models. It must keep the original transcript available when editing or exporting results.
 
 ## Goals
 
 - Make recording and file import equally visible on the main screen.
 - Produce a readable transcript with speaker labels when diarization is enabled.
-- Let the user choose whether to summarize and how aggressively to retouch the displayed transcript.
 - Make failures recoverable with a clear explanation and another action to try.
 - Keep audio, transcripts, summaries, and history local to the app unless a future specification explicitly adds synchronization.
 
@@ -56,15 +55,11 @@ When a change crosses ownership areas, the owner of the affected area leads the 
 - **Speaker identification:** On or Off. When On, group transcript text by detected speaker and use neutral default labels such as “Speaker A” and “Speaker B.” Explain that speaker assignments are inferred and may be wrong. After transcription, let users optionally assign or edit display names for detected speakers; names are user-provided and must not be inferred or verified by the app.
 - **Transcription model:** Use the local open-weight Cohere Transcribe 2 Nano 450 million-parameter model for English transcription and word-level timestamps, grouped into readable transcript segments. Run it with Transformers and do not send media to a hosted API. Offer it only when installed and usable, and show its name and a short quality/speed description. If it is unavailable, explain how to install it rather than failing silently.
 - **Speaker diarization:** When speaker identification is enabled, use the local Senko diarization library to estimate speaker turns. Combine Senko's timed turns with Cohere's word-level timestamps; do not infer or verify real-world identities. Speaker assignments are estimates and may be wrong.
-- **Summarize:** On or Off. When On, produce a concise summary after transcription and show it separately from the transcript.
-- **Retouch/revise:** Off, Light, or Standard. Retouching may fix punctuation, capitalization, and obvious disfluencies, but must not add facts, remove meaningful content, or replace the original transcript. The original transcript remains recoverable.
-- **Manual text input:** Provide an optional context or correction field. Clearly distinguish user-entered text from machine-generated transcript text.
 
 ## Processing behavior
 
-- Show a progress state with the current stage, such as preparing media, transcribing, identifying speakers, or creating a summary.
+- Show a progress state with the current stage, such as preparing media, transcribing, or identifying speakers.
 - Keep the interface responsive during processing.
-- Preserve the transcript if summary generation fails; show the summary error separately.
 - If the user starts a new job, ask before discarding unsaved results.
 - A new job replaces the active result only after the user confirms or the current result has been saved.
 
@@ -73,8 +68,7 @@ When a change crosses ownership areas, the owner of the affected area leads the 
 The result view must provide separate, clearly labeled areas for:
 
 - The transcript, including speaker labels when enabled.
-- The optional summary.
-- Any user-entered context or corrections.
+- A summary when reopening a result that already contains one.
 - The selected source filename and processing options.
 
 After transcription, automatically save the transcript as an SRT subtitle file in a per-user app data folder. Let the user choose a different storage folder. Generate valid, ordered SRT cues from timestamped transcript segments, with start and end times. Include speaker labels or user-assigned names in cue text; do not put summaries, context, or processing options in the SRT file.
@@ -144,8 +138,8 @@ Run these cases on every implementation change. Record the result and any defect
 
 ### Case: options and output integrity
 
-- Action: process a valid input with speaker identification and summarization enabled, then choose Light retouching and export.
-- Expected: the result contains separately labeled transcript and summary sections, speaker labels remain consistent, the original transcript remains available, and the exported plain-text file can be reopened with the same content.
+- Action: process a valid input with speaker identification enabled, then edit and export the transcript.
+- Expected: the export includes the edits, speaker labels remain consistent, the original transcript remains available, and the exported plain-text file can be reopened with the same content.
 
 ### Case: cancellation and history
 
@@ -165,7 +159,7 @@ Run these cases on every implementation change. Record the result and any defect
 ### Case: accessibility and layout
 
 - Action: use keyboard navigation, a screen reader, a narrow window, dark theme, and reduced-motion settings.
-- Expected: primary controls are reachable and labeled, status/errors are announced as text, content remains usable without horizontal clipping, contrast remains readable, and decorative motion is reduced or stopped.
+- Expected: primary controls are reachable and labeled, status/errors are announced as text, content remains usable without horizontal clipping, at least three transcript rows fit when available, contrast remains readable, and decorative motion is reduced or stopped.
 
 ## Out of scope
 

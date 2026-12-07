@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import queue
+import sys
 import tempfile
 import threading
 import time
@@ -124,8 +125,8 @@ class TranscriptionWindow(ctk.CTk):
     def __init__(self) -> None:
         super().__init__()
         self.title("Local Transcriber")
-        self.geometry("1180x780")
-        self.minsize(760, 740)
+        self.geometry("1180x820")
+        self.minsize(760, 800)
         self._events: queue.Queue[tuple[str, object]] = queue.Queue()
         self._source: Path | None = None
         self._current_result: TranscriptionResult | None = None
@@ -133,6 +134,7 @@ class TranscriptionWindow(ctk.CTk):
         self._playback_samples = None
         self._playback_rate = 16_000
         self._playing = False
+        self._playback_poll: str | None = None
         self._play_started_at = 0.0
         self._play_offset = 0.0
         self._transcript_rows: list[tuple[ctk.CTkTextbox, dict[str, object], ctk.CTkFrame]] = []
@@ -153,7 +155,7 @@ class TranscriptionWindow(ctk.CTk):
         self._byu_font_family = "Ringside Narrow Bold" if "Ringside Narrow Bold" in available_fonts else "Georgia"
         logo_path = Path(__file__).resolve().parents[1] / "assets" / "byu_logo.png"
         logo = Image.open(logo_path).convert("RGBA")
-        self._byu_header_logo_image = ctk.CTkImage(light_image=logo, dark_image=logo, size=(178, 115))
+        self._byu_header_logo_image = ctk.CTkImage(light_image=logo, dark_image=logo, size=(55, 36))
         faded_logo = logo.copy()
         faded_logo.putalpha(38)
         self._byu_logo_image = ctk.CTkImage(light_image=faded_logo, dark_image=faded_logo, size=(118, 76))
@@ -184,11 +186,11 @@ class TranscriptionWindow(ctk.CTk):
             compound="right",
             anchor="e",
             justify="right",
-            font=ctk.CTkFont(family=self._byu_font_family, size=28, weight="bold"),
+            font=ctk.CTkFont(family=self._byu_font_family, size=15, weight="bold"),
             fg_color="transparent",
         )
         self._byu_header_logo._is_byu_header_branding = True
-        self._byu_header_logo.grid(row=0, column=0, columnspan=3, padx=(24, 32), pady=(12, 6), sticky="e")
+        self._byu_header_logo.grid(row=1, column=1, rowspan=2, padx=8, sticky="e")
         ctk.CTkLabel(header, text="LOCAL TRANSCRIBER", font=ctk.CTkFont(size=19, weight="bold")).grid(row=1, column=0, padx=24, pady=(0, 2), sticky="w")
         ctk.CTkLabel(header, text="Audio and video stay on this device.", anchor="w").grid(row=2, column=0, padx=24, pady=(0, 14), sticky="w")
         self._theme_selector = ctk.CTkComboBox(
@@ -260,11 +262,14 @@ class TranscriptionWindow(ctk.CTk):
         self._timeline.bind("<Configure>", lambda _event: self._draw_timeline())
         self._transcript = ctk.CTkScrollableFrame(result, height=210)
         self._transcript.grid(row=3, column=0, sticky="nsew", padx=12, pady=(0, 8))
+        self._transcript_canvas = self._transcript._parent_canvas
+        self._transcript_canvas.configure(yscrollincrement=12)
+        self._bind_transcript_scrolling(self._transcript_canvas)
+        self._bind_transcript_scrolling(self._transcript._scrollbar)
         self._summary_label = ctk.CTkLabel(result, text="", anchor="w", wraplength=780)
         self._summary_label.grid(row=4, column=0, padx=12, pady=(0, 4), sticky="ew")
         self._summary_label.grid_remove()
-        ctk.CTkLabel(result, text="Speakers", anchor="w").grid(row=5, column=0, padx=12, pady=(0, 2), sticky="w")
-        self._speaker_controls = ctk.CTkScrollableFrame(result, height=78, orientation="horizontal")
+        self._speaker_controls = ctk.CTkScrollableFrame(result, height=45, orientation="horizontal")
         self._speaker_controls.grid(row=6, column=0, sticky="ew", padx=12, pady=(0, 8))
 
         footer = ctk.CTkFrame(body, fg_color="transparent")
@@ -562,8 +567,28 @@ class TranscriptionWindow(ctk.CTk):
                     text = text[len(prefix):].lstrip()
             editor.insert("1.0", text)
             editor.bind("<Button-1>", lambda _event, at=start: self._seek_to(at), add="+")
+            self._bind_transcript_scrolling(row)
             self._transcript_rows.append((editor, segment, row))
         self._populate_speaker_name_fields(names, colors)
+
+    def _bind_transcript_scrolling(self, widget: tk.Misc) -> None:
+        # Bind each surface so scrolling continues as rows move under the pointer.
+        for sequence in ("<MouseWheel>", "<Button-4>", "<Button-5>"):
+            tk.Misc.bind(widget, sequence, self._scroll_transcript, add="+")
+        for child in widget.winfo_children():
+            self._bind_transcript_scrolling(child)
+
+    def _scroll_transcript(self, event: tk.Event) -> str:
+        if event.num in (4, 5):
+            steps = -1 if event.num == 4 else 1
+        elif sys.platform == "win32":
+            steps = -(1 if event.delta > 0 else -1) * max(1, abs(event.delta) // 30) if event.delta else 0
+        else:
+            steps = -event.delta
+        if steps:
+            # Scroll the segment list before Tk's Text binding consumes the event.
+            self._transcript_canvas.yview_scroll(steps, "units")
+        return "break"
 
     @staticmethod
     def _format_time(seconds: float) -> str:
@@ -625,7 +650,7 @@ class TranscriptionWindow(ctk.CTk):
         for index, (raw, name) in enumerate(names.items()):
             card = ctk.CTkFrame(self._speaker_controls)
             card.pack(side="left", padx=4, pady=4, fill="y")
-            ctk.CTkLabel(card, text=f"Speaker {chr(ord('A') + index)}", anchor="w").pack(fill="x", padx=6, pady=(4, 0))
+            ctk.CTkLabel(card, text=f"Speaker {chr(ord('A') + index)}", anchor="w").pack(side="left", padx=(6, 0))
             entry = ctk.CTkEntry(card, width=150)
             entry.insert(0, name)
             entry.pack(side="left", padx=(6, 4), pady=5)
@@ -777,7 +802,10 @@ class TranscriptionWindow(ctk.CTk):
             else (self._current_record.segments if self._current_record else [])
         )
         if not segments and self._current_result:
-            segments = self._current_result.speaker_turns or [
+            segments = [
+                {"start": start, "end": end, "speaker": speaker}
+                for start, end, speaker in (self._current_result.speaker_turns or [])
+            ] or [
                 {"start": segment.start, "end": segment.end, "speaker": segment.speaker}
                 for segment in self._current_result.segments
             ]
@@ -829,18 +857,21 @@ class TranscriptionWindow(ctk.CTk):
         if self._playback_samples is None:
             self._status.configure(text="Playback is unavailable for this result.")
             return
+        was_playing = self._playing
         self._stop_playback()
         self._play_offset = max(0.0, min(seconds, self._current_duration()))
         self._draw_timeline()
         self._refresh_playback_controls()
-        self._toggle_playback()
+        if was_playing and self._play_offset < self._current_duration():
+            self._toggle_playback()
 
     def _toggle_playback(self) -> None:
         if self._playback_samples is None:
             self._status.configure(text="Playback is unavailable for this result.")
             return
         if self._playing:
-            self._play_offset += time.monotonic() - self._play_started_at
+            elapsed = time.monotonic() - self._play_started_at
+            self._play_offset = min(self._current_duration(), self._play_offset + elapsed)
             self._stop_playback()
             self._refresh_playback_controls()
             self._draw_timeline()
@@ -857,10 +888,14 @@ class TranscriptionWindow(ctk.CTk):
             self._refresh_playback_controls()
             self._poll_playback()
         except Exception as error:
-            self._playing = False
+            self._stop_playback()
+            self._refresh_playback_controls()
             self._status.configure(text=f"Audio playback could not start: {error}")
 
     def _stop_playback(self) -> None:
+        if self._playback_poll is not None:
+            self.after_cancel(self._playback_poll)
+            self._playback_poll = None
         if self._playing:
             try:
                 import sounddevice as sd
@@ -870,6 +905,7 @@ class TranscriptionWindow(ctk.CTk):
         self._playing = False
 
     def _poll_playback(self) -> None:
+        self._playback_poll = None
         if not self._playing:
             return
         current = self._play_offset + time.monotonic() - self._play_started_at
@@ -879,7 +915,7 @@ class TranscriptionWindow(ctk.CTk):
         self._refresh_playback_controls()
         self._draw_timeline()
         if self._playing:
-            self.after(100, self._poll_playback)
+            self._playback_poll = self.after(100, self._poll_playback)
 
     def _refresh_playback_controls(self) -> None:
         if not hasattr(self, "_play_button"):
