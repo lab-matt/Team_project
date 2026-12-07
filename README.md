@@ -62,7 +62,7 @@ write_srt(result, "recording.srt")
 Matthew researched the integration of the local AI model and speaker diarization.
 Ben worked on data validation. He updated the UI. He improved the themes and updated the spec.
 Jackson worked on the initial design of the User Interface. He worked on the SRT's role in the spec and the look and feel section.
-#Outside Sources:
+# Outside Sources:
 https://github.com/narcotic-sh/senko
 https://cohere.com/blog/transcribe-2
 
