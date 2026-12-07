@@ -625,7 +625,7 @@ class TranscriptionWindow(ctk.CTk):
     def _save_edits(self) -> None:
         if not self._current_record:
             return
-        raw_speakers = list(dict.fromkeys(str(item.get("speaker")) for item in self._current_record.segments if item.get("speaker")))
+        raw_speakers = self._result_speakers(self._current_record)
         display_names: dict[str, str] = {}
         for index, raw in enumerate(raw_speakers):
             default_label = f"Speaker {chr(ord('A') + index)}"
@@ -659,14 +659,14 @@ class TranscriptionWindow(ctk.CTk):
             child.destroy()
         self._speaker_name_entries.clear()
         self._speaker_color_buttons.clear()
-        self._speaker_label_widgets.clear()
         self._speaker_color_values = dict(colors)
         for index, (raw, name) in enumerate(names.items()):
             card = ctk.CTkFrame(self._speaker_controls)
             card.pack(side="left", padx=4, pady=4, fill="y")
             ctk.CTkLabel(card, text=f"Speaker {chr(ord('A') + index)}", anchor="w").pack(side="left", padx=(6, 0))
-            entry = ctk.CTkEntry(card, width=150)
-            entry.insert(0, name)
+            name_var = tk.StringVar(master=self, value=name)
+            entry = ctk.CTkEntry(card, width=150, textvariable=name_var)
+            name_var.trace_add("write", lambda *_args, key=raw: self._preview_speaker_name(key))
             entry.pack(side="left", padx=(6, 4), pady=5)
             self._speaker_name_entries[raw] = entry
             color = colors.get(raw, SPEAKER_COLORS[index % len(SPEAKER_COLORS)])
@@ -678,6 +678,16 @@ class TranscriptionWindow(ctk.CTk):
             button.pack(side="left", padx=(0, 6), pady=5)
             self._speaker_color_buttons[raw] = button
 
+    def _preview_speaker_name(self, raw: str) -> None:
+        name = self._speaker_name_entries[raw].get().strip()
+        for label in self._speaker_label_widgets.get(raw, []):
+            label.configure(text=name or self._default_speaker_name(raw))
+        self._draw_timeline()
+
+    def _default_speaker_name(self, raw: str) -> str:
+        speakers = list(self._speaker_name_entries)
+        return f"Speaker {chr(ord('A') + speakers.index(raw))}" if raw in speakers else raw
+
     def _choose_speaker_color(self, raw: str) -> None:
         chosen = colorchooser.askcolor(color=self._speaker_color_values.get(raw), parent=self)
         if chosen and chosen[1]:
@@ -687,13 +697,22 @@ class TranscriptionWindow(ctk.CTk):
                 label.configure(text_color=chosen[1])
             self._draw_timeline()
 
+    @staticmethod
+    def _result_speakers(record: ResultRecord) -> list[str]:
+        return list(dict.fromkeys(
+            str(item["speaker"])
+            for items in (record.segments, record.speaker_turns)
+            for item in items
+            if item.get("speaker")
+        ))
+
     def _render_record(self, record: ResultRecord) -> None:
         if record.summary:
             self._summary_label.configure(text=f"Summary: {record.summary}")
             self._summary_label.grid()
         else:
             self._summary_label.grid_remove()
-        raw_speakers = list(dict.fromkeys(str(item.get("speaker")) for item in record.segments if item.get("speaker")))
+        raw_speakers = self._result_speakers(record)
         names = {raw: record.speaker_names.get(raw, f"Speaker {chr(ord('A') + index)}") for index, raw in enumerate(raw_speakers)}
         record.speaker_colors = {
             raw: record.speaker_colors.get(raw, SPEAKER_COLORS[index % len(SPEAKER_COLORS)])
@@ -785,6 +804,7 @@ class TranscriptionWindow(ctk.CTk):
         for child in self._transcript.winfo_children():
             child.destroy()
         self._transcript_rows.clear()
+        self._speaker_label_widgets.clear()
         ctk.CTkLabel(self._transcript, text=text or "Your transcript will appear here.", anchor="w", justify="left", wraplength=760).pack(fill="x", padx=8, pady=8)
 
     def _current_duration(self) -> float:
@@ -825,18 +845,34 @@ class TranscriptionWindow(ctk.CTk):
             ]
         colors = self._speaker_color_values
         span = max(1, width - 20)
+        current = self._play_offset
+        if self._playing:
+            current += time.monotonic() - self._play_started_at
+        names = {
+            raw: entry.get().strip() or self._default_speaker_name(raw)
+            for raw, entry in self._speaker_name_entries.items()
+        }
+        speakers = list(dict.fromkeys(str(item.get("speaker") or "") for item in segments if item.get("speaker")))
+        fallback_colors = {raw: SPEAKER_COLORS[i % len(SPEAKER_COLORS)] for i, raw in enumerate(speakers)}
+        active_names = []
+        font = tkfont.nametofont("TkDefaultFont")
         for segment in segments:
             start = max(0.0, min(duration, float(segment.get("start", 0))))
             end = max(start, min(duration, float(segment.get("end", start))))
             x0 = 10 + span * start / duration
-            x1 = max(x0 + 2, 10 + span * end / duration)
+            x1 = min(width - 10, max(x0 + 2, 10 + span * end / duration))
             speaker = str(segment.get("speaker") or "")
-            fallback_index = list(dict.fromkeys(str(item.get("speaker") or "") for item in segments)).index(speaker) if speaker else -1
-            color = colors.get(speaker, SPEAKER_COLORS[fallback_index % len(SPEAKER_COLORS)] if fallback_index >= 0 else "#9ca3af")
-            canvas.create_rectangle(x0, 17, min(width - 10, x1), 39, fill=color, outline="")
-        current = self._play_offset
-        if self._playing:
-            current += time.monotonic() - self._play_started_at
+            color = colors.get(speaker, fallback_colors.get(speaker, "#9ca3af"))
+            name = names.get(speaker, speaker)
+            canvas.create_rectangle(x0, 20, x1, 39, fill=color, outline="", tags="speaker_turn")
+            if name and x1 - x0 >= font.measure(name) + 8:
+                canvas.create_text((x0 + x1) / 2, 29, text=name, fill="#111827",
+                                   font=font, tags="speaker_name")
+            if name and start <= current < end and name not in active_names:
+                active_names.append(name)
+        if active_names:
+            canvas.create_text(10, 10, text=", ".join(active_names), anchor="w",
+                               fill="#111827", tags="active_speaker")
         self._update_active_segment(current)
         play_x = 10 + span * min(duration, current) / duration
         canvas.create_line(play_x, 6, play_x, height - 12, fill="#111827", width=2, tags="playhead")

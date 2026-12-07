@@ -169,3 +169,7 @@ Put hand calculations and test cases in this folder.
 ## Integration with Cougar branding
 
 - The merged macOS desktop app showed three complete transcript boxes at the minimum window size in the System and BYU themes. Repeated wheel events worked in both themes, and the audio device stopped and restarted correctly for pause and resume. Compilation and diff checks passed. The full end-to-end suite was not rerun.
+
+## Speaker edits in the timeline
+
+- A macOS desktop check with a temporary result verified that edits appeared immediately in the transcript and timeline, the name saved to SRT, and the name and color reappeared when reopening history. Compilation and diff checks passed. The full end-to-end suite was not rerun.
