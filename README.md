@@ -65,3 +65,8 @@ Jackson worked on the initial design of the User Interface. He worked on the SRT
 #Outside Sources:
 https://www.pyannote.ai
 https://cohere.com/blog/transcribe-2
+
+
+# How to Use:
+Click import file to select a file to transcribe. Or, click record to transcribe from your computer's microphone. Options for identifying speakers and creating a summary and retouching can be toggled on and off. Choosing an SRT folder allows diarization to be saved in said format.
+See ScreenShot1 and Screenshot2 in the Github Team_Project folder.
