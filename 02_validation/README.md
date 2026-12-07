@@ -112,6 +112,27 @@ Put hand calculations and test cases in this folder.
 
 - Increased the Y logo and university-name text again and right-aligned the lockup within the top header so the logo sits closer to the upper-right corner. Compilation and refreshed desktop launch passed.
 
+## BYU branding separation update
+
+- Separated the university name and Y logo into independent header elements. The name is centered in a larger display style while the logo remains independently aligned at the upper-right. Compilation and refreshed desktop launch passed.
+
+## BYU Cougar background update
+
+- Added the supplied BYU Cougar image as a low-opacity, background-removed watermark in the main content area rather than the header.
+- Reduced the header Y logo size and branding-bar height for a lighter layout. Asset validation, compilation, and refreshed desktop launch passed.
+
+## BYU Cougar visibility update
+
+- Increased the Cougar watermark opacity while preserving the supplied navy, gold, and white colors so the background mark is clearly visible. Compilation and refreshed desktop launch passed.
+
+## BYU Cougar background removal
+
+- Removed the Cougar background feature and bundled image after it did not provide the desired result. The BYU header logo remains available. Compilation and refreshed desktop launch passed.
+
+## BYU Cougar header logo update
+
+- Replaced the old oval-Y header asset with the supplied Cougar image in a navy-and-gold framed tile, and increased the university-name text size. Asset validation, compilation, and refreshed desktop launch passed.
+
 ## Senko diarization and transcript timeline
 
 - Replaced the pyannote diarization dependency with Senko and connected its raw timestamped speaker turns to Cohere's existing word-timed transcript segments. The transcript timing source remains Cohere.
@@ -136,3 +157,7 @@ Put hand calculations and test cases in this folder.
 ## Repeated transcript scrolling
 
 - The macOS desktop check sent repeated wheel events at a fixed point inside the transcript. The list moved on each event in both directions as different widgets passed under the point. The check passed again after redrawing the transcript. The remaining end-to-end cases were not rerun.
+
+## Integration with Cougar branding
+
+- The merged macOS desktop app showed three complete transcript boxes at the minimum window size in the System and BYU themes. Repeated wheel events worked in both themes, and the audio device stopped and restarted correctly for pause and resume. Compilation and diff checks passed. The full end-to-end suite was not rerun.
