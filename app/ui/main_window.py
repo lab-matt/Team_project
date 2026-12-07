@@ -11,6 +11,7 @@ from pathlib import Path
 from tkinter import filedialog, messagebox
 
 import customtkinter as ctk
+from PIL import Image
 
 from app.services.results import ResultRecord, delete_result, export_text, load_results, persist_result, save_result
 from app.services.transcription import (
@@ -130,20 +131,16 @@ class TranscriptionWindow(ctk.CTk):
         self._summary_var = tk.BooleanVar(master=self, value=False)
         ctk.set_appearance_mode("system")
         ctk.set_default_color_theme("blue")
-        self._byu_watermark = ctk.CTkLabel(
-            self,
-            text="Y",
-            font=ctk.CTkFont(size=190, weight="bold"),
-            fg_color="transparent",
-        )
-        self._byu_watermark._is_decorative_branding = True
-        self._byu_wordmark = ctk.CTkLabel(
-            self,
-            text="BYU",
-            font=ctk.CTkFont(size=24, weight="bold"),
-            fg_color="transparent",
-        )
-        self._byu_wordmark._is_decorative_branding = True
+        logo_path = Path(__file__).resolve().parents[1] / "assets" / "byu_logo.png"
+        logo = Image.open(logo_path).convert("RGBA")
+        logo.putalpha(38)
+        self._byu_logo_image = ctk.CTkImage(light_image=logo, dark_image=logo, size=(118, 76))
+        self._byu_logos = []
+        for relx, rely in ((0.72, 0.34), (0.91, 0.39), (0.78, 0.76), (0.95, 0.82)):
+            watermark = ctk.CTkLabel(self, text="", image=self._byu_logo_image, fg_color="transparent")
+            watermark._is_decorative_branding = True
+            watermark._byu_position = (relx, rely)
+            self._byu_logos.append(watermark)
         self._build_layout()
         self._set_theme("System")
         self._refresh_history()
@@ -238,13 +235,14 @@ class TranscriptionWindow(ctk.CTk):
         footer.grid_columnconfigure(0, weight=1)
         self._status = ctk.CTkLabel(footer, text="Select a file or record to begin.", anchor="w", wraplength=520)
         self._status.grid(row=0, column=0, sticky="ew", padx=(0, 8))
-        self._transcribe_button = ctk.CTkButton(footer, text="Transcribe", command=self._start_transcription, width=110, state="disabled")
+        action_font = ctk.CTkFont(size=13, weight="bold")
+        self._transcribe_button = ctk.CTkButton(footer, text="Transcribe", command=self._start_transcription, width=120, font=action_font, state="disabled")
         self._transcribe_button.grid(row=0, column=1, padx=4)
-        self._cancel_button = ctk.CTkButton(footer, text="Cancel", command=self._cancel_processing, width=90, state="disabled")
+        self._cancel_button = ctk.CTkButton(footer, text="Cancel", command=self._cancel_processing, width=100, font=action_font, state="disabled")
         self._cancel_button.grid(row=0, column=2, padx=4)
-        self._save_button = ctk.CTkButton(footer, text="Save edits and names", command=self._save_edits, width=145, state="disabled")
+        self._save_button = ctk.CTkButton(footer, text="Save edits and names", command=self._save_edits, width=160, font=action_font, state="disabled")
         self._save_button.grid(row=0, column=3, padx=4)
-        self._export_button = ctk.CTkButton(footer, text="Export", command=self._export, width=90, state="disabled")
+        self._export_button = ctk.CTkButton(footer, text="Export", command=self._export, width=95, font=action_font, state="disabled")
         self._export_button.grid(row=0, column=4, padx=(4, 0))
         if not DEFAULT_DIARIZATION_MODEL.is_dir():
             self._speaker_switch.configure(state="disabled")
@@ -254,13 +252,12 @@ class TranscriptionWindow(ctk.CTk):
         ctk.set_appearance_mode(palette["appearance"])
         self._apply_palette(self, palette)
         if value == "BYU blue / Silver gray":
-            self._byu_watermark.place(relx=0.86, rely=0.67, anchor="center")
-            self._byu_wordmark.place(relx=0.86, rely=0.86, anchor="center")
-            self._byu_watermark.lower()
-            self._byu_wordmark.lower()
+            for logo in self._byu_logos:
+                logo.place(relx=logo._byu_position[0], rely=logo._byu_position[1], anchor="center")
+                logo.lower()
         else:
-            self._byu_watermark.place_forget()
-            self._byu_wordmark.place_forget()
+            for logo in self._byu_logos:
+                logo.place_forget()
 
     @staticmethod
     def _apply_palette(widget: tk.Misc, palette: dict[str, str]) -> None:
@@ -273,6 +270,7 @@ class TranscriptionWindow(ctk.CTk):
                 fg_color=palette["accent"],
                 hover_color=palette["accent_hover"],
                 text_color="#ffffff",
+                text_color_disabled="#dceeff",
                 border_color=palette["accent"],
             )
         elif isinstance(widget, (ctk.CTkEntry, ctk.CTkTextbox, ctk.CTkComboBox)):
@@ -290,8 +288,7 @@ class TranscriptionWindow(ctk.CTk):
                 button_hover_color=palette["accent_hover"],
             )
         elif isinstance(widget, ctk.CTkLabel):
-            text_color = palette["watermark"] if getattr(widget, "_is_decorative_branding", False) else palette["text"]
-            widget.configure(text_color=text_color)
+            widget.configure(text_color=palette["text"])
         for child in widget.winfo_children():
             TranscriptionWindow._apply_palette(child, palette)
 

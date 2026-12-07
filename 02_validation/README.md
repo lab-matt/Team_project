@@ -87,3 +87,9 @@ Put hand calculations and test cases in this folder.
 - Python compilation and palette smoke validation passed after replacing the one-way custom-theme styling with complete palettes for System, Light, Dark, Forest green / Light creme, Black / Dark purple, and BYU blue / Silver gray.
 - Switching to Light now reapplies light backgrounds, panels, inputs, borders, labels, switches, and button colors, so a previous dark/custom palette cannot remain stuck on the light theme.
 - The new BYU blue / Silver gray choice uses BYU blue accents with neutral gray surfaces. Interactive desktop, narrow-window, and screen-reader validation remain pending.
+
+## BYU logo and action-button update
+
+- Python compilation, diff validation, and asset validation passed for the bundled BYU oval-Y logo image.
+- The BYU theme now uses four small, low-opacity copies of the actual logo as decorative background elements; other themes hide them.
+- Bottom action buttons use bold, bright text, stronger disabled-state text, and slightly wider controls for readability. Full interactive accessibility and visual validation remain pending.
