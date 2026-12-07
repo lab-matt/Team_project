@@ -185,3 +185,7 @@ Put hand calculations and test cases in this folder.
 ## Restored right-corner logo layout
 
 - Restored the centered BYU name with the Cougar image in the upper-right corner, kept Local Transcriber information in the left corner, and slightly increased the BYU text and logo sizes. Compilation and refreshed desktop launch passed.
+
+## Larger restored BYU header text
+
+- Increased the centered BYU university-name text again while preserving the right-corner Cougar logo and left-corner Local Transcriber block. Compilation and refreshed desktop launch passed.
