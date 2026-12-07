@@ -1,5 +1,5 @@
 # Team_project
-This app is a local transcription app that transcribes MP3, M4A, and MOV files into a transcript and an SRT file with optional speaker identification using diarization. The app is designed for anyone who has a use for transcription of audio files with some technical ability. Potential users include journalists, writers, distrubuters of audiovisual communications and more.
+This app locally transcribes WAV, MP3, M4A, MP4, and MOV files into a transcript and SRT file, with optional speaker identification. It is designed for people who need to transcribe audio or video, including journalists, writers, and distributors of audiovisual communications.
 ## Local transcription backend
 
 The backend uses the local Cohere Transcribe 2 Nano 450 million-parameter model for English transcription and word-level timestamps, grouped into readable transcript segments, with optional Senko speaker diarization. Media is processed locally. Model checkpoints are excluded from Git because of their size; setup instructions are in [05_assets/models/README.md](05_assets/models/README.md).
@@ -59,7 +59,7 @@ write_srt(result, "recording.srt")
 ```
 
 # Team contributions:
-Matthew researched the integration of the local AI model extensively, and also the use of pyannote for diarization of the transcript.
+Matthew researched the integration of the local AI model and speaker diarization.
 Ben worked on data validation. He updated the UI. He improved the themes and updated the spec.
 Jackson worked on the initial design of the User Interface. He worked on the SRT's role in the spec and the look and feel section.
 #Outside Sources:
@@ -67,6 +67,16 @@ https://www.pyannote.ai
 https://cohere.com/blog/transcribe-2
 
 
-# How to Use:
-Click import file to select a file to transcribe. Or, click record to transcribe from your computer's microphone. Options for identifying speakers and creating a summary and retouching can be toggled on and off. Choosing an SRT folder allows diarization to be saved in said format.
-See ScreenShot1 and Screenshot2 in the Github Team_Project folder.
+# How to Use the Interface
+
+Choose a theme from the dropdown in the upper-right corner. Available themes are System, Dark, Light, Forest green / Light creme, Black / Dark purple, and BYU blue / Silver gray.
+
+The left panel lists recent results. Select a result to reopen it, or use its Remove button to delete it. After creating a result, use Choose SRT folder to move its SRT file to a different folder.
+
+In the right panel, choose Import File to select WAV, MP3, M4A, MP4, or MOV media. For video, the app transcribes its audio track. Or choose Record to capture microphone audio as a WAV file; transcription starts automatically after recording stops when the model is available. For an imported file, choose Transcribe to begin.
+
+When speaker identification is enabled, the app uses local Senko diarization. The transcript appears as editable, timestamped segments alongside playback controls and a seekable timeline. Select a segment or timeline position to seek playback. Use the speaker controls to assign names and colors, then choose Save transcript and speakers to save edits and update the SRT. Choose Export to save a plain-text transcript.
+
+The current interface does not provide controls to create summaries, retouch transcripts, or enter context.
+
+Screenshots: [ScreenShot1.png](./ScreenShot1.png) and [ScreenShot2.png](./ScreenShot2.png).
