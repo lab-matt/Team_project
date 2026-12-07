@@ -135,7 +135,7 @@ class TranscriptionWindow(ctk.CTk):
         self._byu_font_family = "Ringside Narrow Bold" if "Ringside Narrow Bold" in available_fonts else "Georgia"
         logo_path = Path(__file__).resolve().parents[1] / "assets" / "byu_logo.png"
         logo = Image.open(logo_path).convert("RGBA")
-        self._byu_header_logo_image = ctk.CTkImage(light_image=logo, dark_image=logo, size=(92, 60))
+        self._byu_header_logo_image = ctk.CTkImage(light_image=logo, dark_image=logo, size=(142, 92))
         faded_logo = logo.copy()
         faded_logo.putalpha(38)
         self._byu_logo_image = ctk.CTkImage(light_image=faded_logo, dark_image=faded_logo, size=(118, 76))
@@ -158,9 +158,7 @@ class TranscriptionWindow(ctk.CTk):
         header.grid(row=0, column=0, columnspan=2, sticky="ew")
         header.grid_columnconfigure(0, weight=1)
         header.grid_columnconfigure(1, weight=0)
-        header.grid_columnconfigure(2, weight=0)
-        ctk.CTkLabel(header, text="LOCAL TRANSCRIBER", font=ctk.CTkFont(size=19, weight="bold")).grid(row=0, column=0, padx=24, pady=(16, 2), sticky="w")
-        ctk.CTkLabel(header, text="Audio and video stay on this device.", anchor="w").grid(row=1, column=0, padx=24, pady=(0, 14), sticky="w")
+        header.grid_columnconfigure(2, weight=1)
         self._byu_header_logo = ctk.CTkLabel(
             header,
             text="Brigham Young University",
@@ -168,11 +166,13 @@ class TranscriptionWindow(ctk.CTk):
             compound="right",
             anchor="e",
             justify="right",
-            font=ctk.CTkFont(family=self._byu_font_family, size=15, weight="bold"),
+            font=ctk.CTkFont(family=self._byu_font_family, size=22, weight="bold"),
             fg_color="transparent",
         )
         self._byu_header_logo._is_byu_header_branding = True
-        self._byu_header_logo.grid(row=0, column=1, rowspan=2, padx=(8, 14), pady=10, sticky="e")
+        self._byu_header_logo.grid(row=0, column=0, columnspan=3, padx=24, pady=(12, 6), sticky="n")
+        ctk.CTkLabel(header, text="LOCAL TRANSCRIBER", font=ctk.CTkFont(size=19, weight="bold")).grid(row=1, column=0, padx=24, pady=(0, 2), sticky="w")
+        ctk.CTkLabel(header, text="Audio and video stay on this device.", anchor="w").grid(row=2, column=0, padx=24, pady=(0, 14), sticky="w")
         self._theme_selector = ctk.CTkComboBox(
             header,
             values=list(THEME_PALETTES),
@@ -180,7 +180,7 @@ class TranscriptionWindow(ctk.CTk):
             width=215,
         )
         self._theme_selector.set("System")
-        self._theme_selector.grid(row=0, column=2, rowspan=2, padx=24, pady=14, sticky="e")
+        self._theme_selector.grid(row=1, column=2, rowspan=2, padx=24, pady=(0, 14), sticky="e")
 
         history = ctk.CTkFrame(self)
         history.grid(row=1, column=0, sticky="nsew", padx=(18, 8), pady=18)

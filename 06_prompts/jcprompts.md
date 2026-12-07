@@ -39,4 +39,5 @@
 | 35 | Benjamin Parker | The BYU logo or banner is not visible; implement it in the BYU theme background or header. | Added a visible normal-opacity BYU oval-Y logo with a `BYU THEME` header banner, while retaining the subtle background marks, and relaunched the app. | Yes; validation and refreshed desktop launch passed. |
 | 36 | Benjamin Parker | Remove the `BYU THEME` text and use `Brigham Young University` across the top. | Replaced the BYU header label with `Brigham Young University` and relaunched the app. | Yes; validation and refreshed desktop launch passed. |
 | 37 | Benjamin Parker | Put the university text on the other side of the Y logo and use a more BYU-like text theme. | Moved the university name to the left of the logo, added a Ringside Narrow Bold fallback to Georgia, and applied BYU navy accent styling. | Yes; validation and refreshed desktop launch passed. |
+| 38 | Benjamin Parker | Center the BYU branding at the top and make it bigger and more noticeable. | Gave the BYU lockup its own centered top row and increased both the logo and university-name sizes. | Yes; validation and refreshed desktop launch passed. |
 

@@ -103,3 +103,7 @@ Put hand calculations and test cases in this folder.
 
 - The university name now appears to the left of the Y logo in the header, matching the requested lockup direction.
 - The header uses `Ringside Narrow Bold` when installed and falls back to Georgia, with BYU navy accent text. Compilation and refreshed desktop launch passed.
+
+## BYU header sizing and alignment update
+
+- The BYU lockup now occupies a centered top row, with a larger Y logo and larger university-name text for visibility. Compilation and refreshed desktop launch passed.
