@@ -115,3 +115,8 @@ Put hand calculations and test cases in this folder.
 ## BYU branding separation update
 
 - Separated the university name and Y logo into independent header elements. The name is centered in a larger display style while the logo remains independently aligned at the upper-right. Compilation and refreshed desktop launch passed.
+
+## BYU Cougar background update
+
+- Added the supplied BYU Cougar image as a low-opacity, background-removed watermark in the main content area rather than the header.
+- Reduced the header Y logo size and branding-bar height for a lighter layout. Asset validation, compilation, and refreshed desktop launch passed.

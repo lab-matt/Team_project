@@ -11,7 +11,7 @@ from pathlib import Path
 from tkinter import filedialog, font as tkfont, messagebox
 
 import customtkinter as ctk
-from PIL import Image
+from PIL import Image, ImageChops
 
 from app.services.results import ResultRecord, delete_result, export_text, load_results, persist_result, save_result
 from app.services.transcription import (
@@ -135,16 +135,14 @@ class TranscriptionWindow(ctk.CTk):
         self._byu_font_family = "Ringside Narrow Bold" if "Ringside Narrow Bold" in available_fonts else "Georgia"
         logo_path = Path(__file__).resolve().parents[1] / "assets" / "byu_logo.png"
         logo = Image.open(logo_path).convert("RGBA")
-        self._byu_header_logo_image = ctk.CTkImage(light_image=logo, dark_image=logo, size=(178, 115))
-        faded_logo = logo.copy()
-        faded_logo.putalpha(38)
-        self._byu_logo_image = ctk.CTkImage(light_image=faded_logo, dark_image=faded_logo, size=(118, 76))
-        self._byu_logos = []
-        for relx, rely in ((0.72, 0.34), (0.91, 0.39), (0.78, 0.76), (0.95, 0.82)):
-            watermark = ctk.CTkLabel(self, text="", image=self._byu_logo_image, fg_color="transparent")
-            watermark._is_decorative_branding = True
-            watermark._byu_position = (relx, rely)
-            self._byu_logos.append(watermark)
+        self._byu_header_logo_image = ctk.CTkImage(light_image=logo, dark_image=logo, size=(128, 83))
+        cougar_path = Path(__file__).resolve().parents[1] / "assets" / "byu_cougar_background.png"
+        cougar = Image.open(cougar_path).convert("RGBA")
+        background = Image.new("RGB", cougar.size, cougar.convert("RGB").getpixel((0, 0)))
+        cougar_mask = ImageChops.difference(cougar.convert("RGB"), background).convert("L")
+        cougar_mask = cougar_mask.point(lambda value: 0 if value < 28 else 20)
+        cougar.putalpha(cougar_mask)
+        self._byu_cougar_image = ctk.CTkImage(light_image=cougar, dark_image=cougar, size=(370, 370))
         self._build_layout()
         self._set_theme("System")
         self._refresh_history()
@@ -161,17 +159,17 @@ class TranscriptionWindow(ctk.CTk):
         header.grid_columnconfigure(2, weight=1)
         self._byu_branding_bar = ctk.CTkFrame(
             header,
-            height=140,
+            height=108,
             fg_color="transparent",
         )
-        self._byu_branding_bar.grid(row=0, column=0, columnspan=3, padx=24, pady=(10, 4), sticky="ew")
+        self._byu_branding_bar.grid(row=0, column=0, columnspan=3, padx=24, pady=(8, 2), sticky="ew")
         self._byu_branding_bar.grid_propagate(False)
         self._byu_header_name = ctk.CTkLabel(
             self._byu_branding_bar,
             text="Brigham Young University",
             anchor="center",
             justify="center",
-            font=ctk.CTkFont(family=self._byu_font_family, size=30, weight="bold"),
+            font=ctk.CTkFont(family=self._byu_font_family, size=25, weight="bold"),
             fg_color="transparent",
         )
         self._byu_header_name._is_byu_header_branding = True
@@ -207,6 +205,13 @@ class TranscriptionWindow(ctk.CTk):
         body.grid(row=1, column=1, sticky="nsew", padx=(8, 18), pady=18)
         body.grid_columnconfigure(0, weight=1)
         body.grid_rowconfigure(5, weight=1)
+        self._byu_cougar_backdrop = ctk.CTkLabel(
+            body,
+            text="",
+            image=self._byu_cougar_image,
+            fg_color="transparent",
+        )
+        self._byu_cougar_backdrop._is_decorative_branding = True
         actions = ctk.CTkFrame(body)
         actions.grid(row=0, column=0, sticky="ew", pady=(0, 12))
         actions.grid_columnconfigure(0, weight=1)
@@ -284,13 +289,11 @@ class TranscriptionWindow(ctk.CTk):
         self._apply_palette(self, palette)
         if value == "BYU blue / Silver gray":
             self._byu_branding_bar.grid()
-            for logo in self._byu_logos:
-                logo.place(relx=logo._byu_position[0], rely=logo._byu_position[1], anchor="center")
-                logo.lower()
+            self._byu_cougar_backdrop.place(relx=0.58, rely=0.58, anchor="center")
+            self._byu_cougar_backdrop.lift()
         else:
             self._byu_branding_bar.grid_remove()
-            for logo in self._byu_logos:
-                logo.place_forget()
+            self._byu_cougar_backdrop.place_forget()
 
     @staticmethod
     def _apply_palette(widget: tk.Misc, palette: dict[str, str]) -> None:
