@@ -16,7 +16,7 @@ from typing import Callable
 import numpy as np
 
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
 SUPPORTED_EXTENSIONS = {".wav", ".mp3", ".m4a", ".mp4", ".mov"}
 # Older Python versions do not expose Darwin's SF_DATALESS flag.
 MACOS_DATALESS = getattr(stat, "SF_DATALESS", 0x40000000)
