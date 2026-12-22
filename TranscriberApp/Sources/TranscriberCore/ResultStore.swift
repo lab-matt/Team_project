@@ -29,6 +29,14 @@ public struct SavedSegment: Codable, Equatable, Sendable {
     public var end: Double
     public var text: String
     public var speaker: String?
+    /// Word timings (Swift app only; the Python app ignores this key).
+    public var words: [SavedWord]?
+}
+
+public struct SavedWord: Codable, Equatable, Sendable {
+    public var text: String
+    public var start: Double
+    public var end: Double
 }
 
 public struct SavedTurn: Codable, Equatable, Sendable {
@@ -112,7 +120,8 @@ public struct ResultRecord: Codable, Equatable, Identifiable, Sendable {
             }
             return TranscriptSegment(
                 start: segment.start, end: segment.end, text: text,
-                speaker: segment.speaker.map { label(for: $0) })
+                speaker: segment.speaker.map { label(for: $0) },
+                words: (segment.words ?? []).map { TimedWord(text: $0.text, start: $0.start, end: $0.end) })
         }
     }
 }
@@ -181,7 +190,11 @@ public struct ResultStore: Sendable {
         record.speakerNames = labels
         record.speakerColors = colors
         record.speakerTurns = turns.map { SavedTurn(start: $0.start, end: $0.end, speaker: $0.speaker) }
-        record.segments = segments.map { SavedSegment(start: $0.start, end: $0.end, text: $0.text, speaker: $0.speaker) }
+        record.segments = segments.map {
+            SavedSegment(
+                start: $0.start, end: $0.end, text: $0.text, speaker: $0.speaker,
+                words: $0.words.map { SavedWord(text: $0.text, start: $0.start, end: $0.end) })
+        }
         record.srtPath = srtDirectory.appendingPathComponent("\(record.recordID).srt").path
 
         let audioURL = audioDirectory.appendingPathComponent("\(record.recordID).wav")

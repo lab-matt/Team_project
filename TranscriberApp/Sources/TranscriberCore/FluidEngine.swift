@@ -62,6 +62,8 @@ public actor FluidEngine {
 
     private var loaded: (SpeechModel, ComputeTarget, CoherePipeline.LoadedModels)?
     private let pipeline = CoherePipeline()
+    /// Kept loaded between jobs; reloading costs Core ML setup time on every job.
+    private var nemotron: Nemotron3Diarizer?
 
     public init() {}
 
@@ -89,7 +91,9 @@ public actor FluidEngine {
         guard let models = loaded?.2 else { throw CocoaError(.featureUnsupported) }
         let result = try await pipeline.transcribeLong(
             audio: samples, models: models, language: .english, transcriptMode: .verbatim,
-            chunking: .pauseAligned(maxSeconds: 30, searchSeconds: 10))
+            chunking: .pauseAligned(maxSeconds: 30, searchSeconds: 10),
+            skipSilentWindows: true,
+            maxConcurrency: 2)
         let words = (result.wordTimings ?? []).map {
             TimedWord(text: $0.word, start: $0.startTime, end: $0.endTime)
         }
@@ -128,14 +132,30 @@ public actor FluidEngine {
             try await diarizer.initialize(variant: .dihard3)
             return Self.turns(from: try diarizer.processComplete(samples))
         case .nemotron:
-            let config = Nemotron3Config.fast32
-            let diarizer = Nemotron3Diarizer(
-                config: config, models: try await Nemotron3Models.loadFromHuggingFace(config: config))
+            let diarizer = try await loadNemotron()
             let (probs, frames) = try diarizer.processComplete(samples)
             return Nemotron3Diarizer.segments(probabilities: probs, frameCount: frames)
                 .map { SpeakerTurn(start: Double($0.startSeconds), end: Double($0.endSeconds), speaker: "S\($0.speakerIndex + 1)") }
                 .sorted { $0.start < $1.start }
         }
+    }
+
+    /// Loads the default diarizer once.
+    @discardableResult
+    func loadNemotron() async throws -> Nemotron3Diarizer {
+        if let nemotron { return nemotron }
+        let config = Nemotron3Config.fast32
+        let diarizer = Nemotron3Diarizer(
+            config: config, models: try await Nemotron3Models.loadFromHuggingFace(config: config))
+        nemotron = diarizer
+        return diarizer
+    }
+
+    /// Loads both models ahead of the first job so it doesn't pay Core ML setup.
+    /// Skips anything not yet downloaded (that happens on the first job instead).
+    public func warmUp(_ model: SpeechModel, speakers: Bool) async {
+        if await isInstalled(model) { try? await load(model) }
+        if speakers { try? await loadNemotron() }
     }
 
     private static func turns(from timeline: DiarizerTimeline) -> [SpeakerTurn] {

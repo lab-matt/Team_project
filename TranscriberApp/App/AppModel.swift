@@ -27,8 +27,8 @@ enum Phase: Equatable {
 final class AppModel {
     // Settings
     var theme: AppTheme { didSet { defaults.set(theme.rawValue, forKey: "theme") } }
-    var speechModel: SpeechModel { didSet { defaults.set(speechModel.rawValue, forKey: "model") } }
-    var identifySpeakers: Bool { didSet { defaults.set(identifySpeakers, forKey: "speakers") } }
+    var speechModel: SpeechModel { didSet { defaults.set(speechModel.rawValue, forKey: "model"); warmUp() } }
+    var identifySpeakers: Bool { didSet { defaults.set(identifySpeakers, forKey: "speakers"); warmUp() } }
     var srtFolder: URL { didSet { defaults.set(srtFolder.path, forKey: "srtFolder") } }
 
     // State
@@ -69,7 +69,21 @@ final class AppModel {
         srtFolder = defaults.string(forKey: "srtFolder").map { URL(fileURLWithPath: $0) }
             ?? AppPaths.appSupport.appendingPathComponent("srt", isDirectory: true)
         refreshHistory()
-        Task { await refreshInstalledModels() }
+        Task {
+            await refreshInstalledModels()
+            warmUp()
+        }
+    }
+
+    /// Prepares the selected models in the background so the next job starts quickly.
+    /// The first launch after installing compiles them for the Neural Engine (can take
+    /// about a minute); later launches take under a second.
+    func warmUp() {
+        let model = speechModel
+        let speakers = identifySpeakers
+        Task {
+            await service.engine.warmUp(model, speakers: speakers)
+        }
     }
 
     var store: ResultStore { ResultStore(srtDirectory: srtFolder) }

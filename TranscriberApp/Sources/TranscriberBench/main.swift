@@ -48,7 +48,7 @@ print(String(format: "transcribe: %.2f s (%.1fx real time; encoder %.2f s, decod
              asrSeconds, audioSeconds / asrSeconds, transcript.encoderSeconds, transcript.decoderSeconds,
              transcript.cappedWindows))
 
-var segs = segments(fromWords: transcript.words)
+var segs = transcriptBlocks(fromWords: transcript.words)
 if args.contains("--speakers") {
     let t4 = now()
     var tuning = FluidEngine.DiarizationTuning()
@@ -61,7 +61,7 @@ if args.contains("--speakers") {
     for t in turns { print(String(format: "  turn %6.2f-%6.2f s %@", t.start, t.end, t.speaker)) }
     let speakerCount = Set(turns.map(\.speaker)).count
     print(String(format: "diarize: %.2f s, %d turns, %d speakers", now() - t4, turns.count, speakerCount))
-    segs = assignSpeakers(segs, turns: turns)
+    segs = transcriptBlocks(fromWords: transcript.words, turns: turns)
 }
 print(String(format: "peak memory: %.0f MB", peakMemoryMB()))
 print("--- text ---\n\(transcript.text)\n--- segments (\(segs.count), \(transcript.words.count) words) ---")

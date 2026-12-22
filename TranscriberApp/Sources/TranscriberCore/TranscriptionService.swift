@@ -13,6 +13,7 @@ public enum ProcessingStage: String, Sendable {
 public struct TranscriptionOutput: Sendable {
     public var source: URL
     public var segments: [TranscriptSegment]
+    public var words: [TimedWord]
     public var turns: [SpeakerTurn]
     public var samples: [Float]
     public var text: String
@@ -26,6 +27,7 @@ public protocol SpeechEngine: Sendable {
     func load(_ model: SpeechModel) async throws
     func transcribeWords(_ samples: [Float]) async throws -> (text: String, words: [TimedWord])
     func speakerTurns(_ samples: [Float]) async throws -> [SpeakerTurn]
+    func warmUp(_ model: SpeechModel, speakers: Bool) async
 }
 
 extension FluidEngine: SpeechEngine {
@@ -83,17 +85,29 @@ public struct TranscriptionService: Sendable {
         try Task.checkCancellation()
 
         progress(.transcribing)
+        // Speaker identification runs alongside transcription; the transcript is still
+        // shown first, and speakers are applied when both finish.
+        let engine = self.engine
+        let diarization: Task<[SpeakerTurn], Error>? = identifySpeakers
+            ? Task { try await engine.speakerTurns(samples) } : nil
+        defer { diarization?.cancel() }
+
         let (text, words) = try await engine.transcribeWords(samples)
         try Task.checkCancellation()
         var output = TranscriptionOutput(
-            source: source, segments: segments(fromWords: words), turns: [], samples: samples, text: text)
+            source: source, segments: transcriptBlocks(fromWords: words), words: words, turns: [],
+            samples: samples, text: text)
         onTranscript(output)
 
-        if identifySpeakers, !output.segments.isEmpty {
+        if let diarization, !words.isEmpty {
             progress(.identifyingSpeakers)
-            output.turns = try await engine.speakerTurns(samples)
+            output.turns = try await withTaskCancellationHandler {
+                try await diarization.value
+            } onCancel: {
+                diarization.cancel()
+            }
             try Task.checkCancellation()
-            output.segments = assignSpeakers(output.segments, turns: output.turns)
+            output.segments = transcriptBlocks(fromWords: words, turns: output.turns)
         }
         return output
     }

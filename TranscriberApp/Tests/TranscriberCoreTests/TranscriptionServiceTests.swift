@@ -16,6 +16,7 @@ private actor ScriptedEngine: SpeechEngine {
     func speakerTurns(_ samples: [Float]) async throws -> [SpeakerTurn] {
         [SpeakerTurn(start: 0, end: 0.7, speaker: "S1"), SpeakerTurn(start: 0.9, end: 2, speaker: "S2")]
     }
+    func warmUp(_ model: SpeechModel, speakers: Bool) async {}
 }
 
 private final class Recorder: @unchecked Sendable {
@@ -44,7 +45,7 @@ final class TranscriptionServiceTests: XCTestCase {
             onTranscript: { log.add("transcript:\($0.segments.count)") })
         XCTAssertEqual(log.all, [
             "Preparing media", "Downloading speech model", "Loading speech model", "Transcribing",
-            "transcript:2", "Identifying speakers",
+            "transcript:1", "Identifying speakers",
         ])
         XCTAssertEqual(output.segments.map(\.speaker), ["S1", "S2"])
         let downloads = await engine.downloads
@@ -57,7 +58,8 @@ final class TranscriptionServiceTests: XCTestCase {
             wav, identifySpeakers: false, progress: { log.add($0.rawValue) })
         XCTAssertFalse(log.all.contains("Downloading speech model"))
         XCTAssertFalse(log.all.contains("Identifying speakers"))
-        XCTAssertEqual(output.segments.map(\.speaker), [nil, nil])
+        XCTAssertEqual(output.segments.map(\.speaker), [nil])
+        XCTAssertEqual(output.segments.first?.text, "Hi. Bye.")
     }
 
     func testCancellationStopsTheJob() async {

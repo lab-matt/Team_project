@@ -54,6 +54,67 @@ public func segments(fromWords words: [TimedWord], maxGap: Double = 0.8, maxWord
     return result
 }
 
+/// Groups words into readable transcript blocks: one per speaker turn. A block ends
+/// when the speaker changes, after a pause longer than `maxPause`, or at the first
+/// sentence end past `maxWords` (so very long monologues still get paragraphs).
+/// Without speaker turns, blocks are paragraphs split the same way.
+public func transcriptBlocks(
+    fromWords words: [TimedWord], turns: [SpeakerTurn] = [], maxPause: Double = 2.0, maxWords: Int = 80
+) -> [TranscriptSegment] {
+    let cleaned = words.compactMap { word -> TimedWord? in
+        let text = word.text.trimmingCharacters(in: .whitespaces)
+        return text.isEmpty ? nil : TimedWord(text: text, start: word.start, end: word.end)
+    }
+    var labels = cleaned.map { speaker(forStart: $0.start, end: $0.end, turns: turns) }
+    // Words outside every turn inherit the previous speaker (then the next one).
+    for i in labels.indices where labels[i] == nil && i > 0 { labels[i] = labels[i - 1] }
+    for i in labels.indices.reversed() where labels[i] == nil && i + 1 < labels.count { labels[i] = labels[i + 1] }
+    // Speaker changes snap to sentence boundaries: each sentence (up to 30 words) takes
+    // the speaker who covers most of its spoken time. Diarizer boundaries often land a
+    // word early or late, which would otherwise split "Tell | me about your group."
+    var sentenceStart = 0
+    for i in cleaned.indices {
+        let isEnd = [".", "!", "?"].contains { cleaned[i].text.hasSuffix($0) } || i == cleaned.count - 1
+        guard isEnd else { continue }
+        let range = sentenceStart...i
+        sentenceStart = i + 1
+        guard range.count <= 30 else { continue }
+        var time: [String: Double] = [:]
+        for j in range { if let label = labels[j] { time[label, default: 0] += cleaned[j].end - cleaned[j].start } }
+        if let majority = time.max(by: { $0.value < $1.value })?.key {
+            for j in range { labels[j] = majority }
+        }
+    }
+    // A lone word flipped to another speaker between two same-speaker words is noise.
+    for i in labels.indices.dropFirst().dropLast() where labels[i - 1] == labels[i + 1] && labels[i] != labels[i - 1] {
+        labels[i] = labels[i - 1]
+    }
+
+    var blocks: [TranscriptSegment] = []
+    var group: [TimedWord] = []
+    var groupSpeaker: String?
+    func flush() {
+        guard let first = group.first, let last = group.last else { return }
+        blocks.append(TranscriptSegment(
+            start: first.start, end: last.end, text: group.map(\.text).joined(separator: " "),
+            speaker: groupSpeaker, words: group))
+        group.removeAll()
+    }
+    for (word, label) in zip(cleaned, labels) {
+        if let previous = group.last {
+            let sentenceEnded = [".", "!", "?"].contains { previous.text.hasSuffix($0) }
+            if label != groupSpeaker || word.start - previous.end > maxPause
+                || (group.count >= maxWords && sentenceEnded) {
+                flush()
+            }
+        }
+        if group.isEmpty { groupSpeaker = label }
+        group.append(word)
+    }
+    flush()
+    return blocks
+}
+
 /// Returns the speaker with the greatest overlap, matching `_speaker_for_interval`.
 public func speaker(forStart start: Double, end: Double, turns: [SpeakerTurn]) -> String? {
     var best: (overlap: Double, speaker: String?) = (0, nil)
