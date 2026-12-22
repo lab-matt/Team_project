@@ -23,7 +23,13 @@ func now() -> Double { CFAbsoluteTimeGetCurrent() }
 
 let engine = FluidEngine()
 let t0 = now()
-let samples = try await MediaDecoder.decode(URL(fileURLWithPath: path))
+let samples: [Float]
+do {
+    samples = try await MediaDecoder.decode(URL(fileURLWithPath: path))
+} catch {
+    FileHandle.standardError.write(Data("error: \(error.localizedDescription)\n".utf8))
+    exit(1)
+}
 let audioSeconds = Double(samples.count) / MediaDecoder.sampleRate
 print(String(format: "audio: %.1f s, decode %.2f s", audioSeconds, now() - t0))
 
