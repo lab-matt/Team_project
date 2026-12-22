@@ -1,0 +1,41 @@
+name: LocalTranscriber
+options:
+  bundleIdPrefix: edu.byu.teamproject
+  deploymentTarget:
+    macOS: "15.0"
+  createIntermediateGroups: true
+packages:
+  TranscriberCore:
+    path: .
+targets:
+  LocalTranscriber:
+    type: application
+    platform: macOS
+    sources:
+      - path: App
+    dependencies:
+      - package: TranscriberCore
+        product: TranscriberCore
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Local Transcriber
+        CFBundleShortVersionString: "0.2.0"
+        CFBundleVersion: "1"
+        LSApplicationCategoryType: public.app-category.productivity
+        NSMicrophoneUsageDescription: Local Transcriber records your microphone so it can transcribe speech on this Mac. Audio never leaves your computer.
+        NSHumanReadableCopyright: Speech models by Cohere (Apache-2.0), NVIDIA Nemotron 3 diarization (OpenMDW-1.1), via FluidAudio (Apache-2.0).
+    entitlements:
+      path: App/LocalTranscriber.entitlements
+      properties:
+        com.apple.security.device.audio-input: true
+    settings:
+      base:
+        PRODUCT_NAME: Local Transcriber
+        PRODUCT_BUNDLE_IDENTIFIER: edu.byu.teamproject.LocalTranscriber
+        SWIFT_VERSION: "6.0"
+        ENABLE_HARDENED_RUNTIME: YES
+        CODE_SIGN_IDENTITY: "-"
+        CODE_SIGN_STYLE: Manual
+        GENERATE_INFOPLIST_FILE: NO
+        MACOSX_DEPLOYMENT_TARGET: "15.0"
