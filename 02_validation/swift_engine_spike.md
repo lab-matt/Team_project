@@ -26,11 +26,14 @@ swift build -c release --package-path TranscriberApp --product transcriber-bench
 | pyannote community-1 (offline, default) | Fail: 1 speaker | Fail: 1 speaker | Pass: every turn attributed correctly |
 | Sortformer | Fail: every segment labeled S1 | Mostly plausible | First turns correct, but reports 4 speakers |
 | LS-EEND | Fail | Fail | Fail |
+| **NVIDIA Nemotron 3 (fast32), now the default** | **Pass: S1/S2 alternate exactly as in the reference** | Plausible; the last segment gets a stray third label | Pass |
+
+Nemotron 3 took 0.4–0.6 s per clip once cached; the first run includes the model download.
 
 - With pyannote, changing the clustering settings (threshold, minimum segment length, forcing 2 speakers) did not help. The segmentation stage merges sub-second turns between similar voices before clustering ever runs.
 - The previous Python pyannote path also failed the background fixture: every turn got the same label. Senko reportedly passed it.
-- The app currently uses pyannote with short-turn settings (0.3 s minimum segment, 0.05 active ratio, exclusive segments).
-- Next step to try: embed each ASR segment (the segment boundaries are known exactly from word timings) and cluster those embeddings, instead of relying on diarizer segmentation for short turns.
+- The app now defaults to Nemotron 3. The pyannote settings (0.3 s minimum segment, 0.05 active ratio, exclusive segments) apply only when pyannote is selected.
+- Fallback if Nemotron 3 stumbles on long or many-speaker audio: embed each ASR segment with CAM++ and cluster the embeddings (the Senko approach).
 
 ## Cohere Transcribe 2 (2 billion parameters)
 

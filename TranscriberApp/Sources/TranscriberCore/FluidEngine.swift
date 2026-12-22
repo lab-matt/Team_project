@@ -103,11 +103,11 @@ public actor FluidEngine {
     /// community defaults (1.0 s minimum segment, 20% active ratio) merge sub-second
     /// turns into one speaker.
     public enum DiarizerBackend: String, Sendable, CaseIterable {
-        case pyannote, sortformer, lseend
+        case pyannote, sortformer, lseend, nemotron
     }
 
     public struct DiarizationTuning: Sendable {
-        public var backend: DiarizerBackend = .pyannote
+        public var backend: DiarizerBackend = .nemotron
         public var minSegmentSeconds: Double = 0.3
         public var minActiveRatio: Float = 0.05
         public var threshold: Double = 0.6
@@ -127,6 +127,14 @@ public actor FluidEngine {
             let diarizer = LSEENDDiarizer()
             try await diarizer.initialize(variant: .dihard3)
             return Self.turns(from: try diarizer.processComplete(samples))
+        case .nemotron:
+            let config = Nemotron3Config.fast32
+            let diarizer = Nemotron3Diarizer(
+                config: config, models: try await Nemotron3Models.loadFromHuggingFace(config: config))
+            let (probs, frames) = try diarizer.processComplete(samples)
+            return Nemotron3Diarizer.segments(probabilities: probs, frameCount: frames)
+                .map { SpeakerTurn(start: Double($0.startSeconds), end: Double($0.endSeconds), speaker: "S\($0.speakerIndex + 1)") }
+                .sorted { $0.start < $1.start }
         }
     }
 
